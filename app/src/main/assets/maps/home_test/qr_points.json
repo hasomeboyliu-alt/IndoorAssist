@@ -1,0 +1,12 @@
+{
+  "qrPoints": [
+    {
+      "qrId": "QR001",
+      "nodeId": "A"
+    },
+    {
+      "qrId": "QR002",
+      "nodeId": "C"
+    }
+  ]
+}

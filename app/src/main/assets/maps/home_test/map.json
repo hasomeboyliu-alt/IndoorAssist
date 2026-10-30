@@ -1,0 +1,61 @@
+{
+  "mapId": "home_test",
+  "mapSize": {
+    "width": 6.0,
+    "height": 8.0,
+    "unit": "meter"
+  },
+  "coordinateSystem": {
+    "origin": "bottom_left"
+  },
+  "nodes": [
+    {
+      "id": "A",
+      "name": "入口",
+      "x": 1.0,
+      "y": 1.0,
+      "type": "entrance"
+    },
+    {
+      "id": "B",
+      "name": "走道",
+      "x": 1.0,
+      "y": 3.0,
+      "type": "path"
+    },
+    {
+      "id": "C",
+      "name": "客廳中央",
+      "x": 3.0,
+      "y": 3.0,
+      "type": "path"
+    },
+    {
+      "id": "D",
+      "name": "目的地",
+      "x": 3.0,
+      "y": 7.0,
+      "type": "destination"
+    }
+  ],
+  "edges": [
+    {
+      "from": "A",
+      "to": "B",
+      "distance": 2.0,
+      "bidirectional": true
+    },
+    {
+      "from": "B",
+      "to": "C",
+      "distance": 2.0,
+      "bidirectional": true
+    },
+    {
+      "from": "C",
+      "to": "D",
+      "distance": 4.0,
+      "bidirectional": true
+    }
+  ]
+}

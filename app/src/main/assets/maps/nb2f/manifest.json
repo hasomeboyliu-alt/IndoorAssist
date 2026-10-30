@@ -1,0 +1,8 @@
+{
+  "packageId": "nb2f",
+  "name": "NB 二樓",
+  "floor": 2,
+  "version": "1.0",
+  "mapFile": "map.json",
+  "mapImage": "map.png"
+}

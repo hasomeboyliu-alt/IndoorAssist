@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.IndoorAssist" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/indoor_primary</item>
+        <item name="colorPrimaryDark">@color/indoor_primary_dark</item>
+        <item name="colorAccent">@color/indoor_accent</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:navigationBarColor">@color/indoor_background</item>
+    </style>
+
+    <style name="Theme.IndoorAssist" parent="Base.Theme.IndoorAssist" />
+</resources>

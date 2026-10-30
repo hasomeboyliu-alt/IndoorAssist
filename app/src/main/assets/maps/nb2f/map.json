@@ -1,0 +1,34 @@
+{
+  "mapId": "nb2f",
+  "mapSize": {
+    "width": 92.3,
+    "height": 13.96,
+    "unit": "meter"
+  },
+  "coordinateSystem": {
+    "origin": "northwest_main_wall; +x east, +y south"
+  },
+  "nodes": [
+    {"id": "elevator_w", "name": "西側電梯口", "x": 0.0, "y": 1.7, "type": "elevator"},
+    {"id": "corridor_w", "name": "西側走廊", "x": 1.5, "y": 4.2, "type": "path"},
+    {"id": "stairs_w", "name": "西側樓梯旁", "x": 12.66, "y": 4.2, "type": "stairs"},
+    {"id": "corridor_mid", "name": "中央走廊", "x": 35.75, "y": 4.2, "type": "path"},
+    {"id": "exit_mid", "name": "中段緊急出口", "x": 67.4, "y": 4.2, "type": "exit"},
+    {"id": "corridor_e", "name": "東側走廊", "x": 83.7, "y": 4.2, "type": "path"},
+    {"id": "elevator_e", "name": "東側電梯", "x": 83.685, "y": 0.0, "type": "elevator"},
+    {"id": "men_wc", "name": "男廁入口", "x": 89.15, "y": 0.0, "type": "restroom"},
+    {"id": "water", "name": "飲水機", "x": 90.84, "y": 2.285, "type": "landmark"},
+    {"id": "women_wc", "name": "女廁入口", "x": 91.835, "y": 2.0, "type": "restroom"}
+  ],
+  "edges": [
+    {"from": "elevator_w", "to": "corridor_w", "distance": 2.915, "bidirectional": true},
+    {"from": "corridor_w", "to": "stairs_w", "distance": 11.16, "bidirectional": true},
+    {"from": "stairs_w", "to": "corridor_mid", "distance": 23.09, "bidirectional": true},
+    {"from": "corridor_mid", "to": "exit_mid", "distance": 31.65, "bidirectional": true},
+    {"from": "exit_mid", "to": "corridor_e", "distance": 16.3, "bidirectional": true},
+    {"from": "corridor_e", "to": "elevator_e", "distance": 4.2, "bidirectional": true},
+    {"from": "corridor_e", "to": "water", "distance": 7.392, "bidirectional": true},
+    {"from": "water", "to": "women_wc", "distance": 1.035, "bidirectional": true},
+    {"from": "elevator_e", "to": "men_wc", "distance": 5.465, "bidirectional": true}
+  ]
+}

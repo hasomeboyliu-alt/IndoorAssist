@@ -1,0 +1,125 @@
+{
+  "building": "IndoorAssist Test Room",
+  "floors": [
+    {
+      "id": "1F",
+      "name": "一樓測試區",
+      "nodes": [
+        {
+          "id": "point_b",
+          "name": "大門",
+          "x": 0.0,
+          "y": 0.0,
+          "type": "entrance"
+        },
+        {
+          "id": "turn_b_top",
+          "name": "B 點上方轉角",
+          "x": 0.0,
+          "y": 1.2,
+          "type": "turn"
+        },
+        {
+          "id": "turn_center_top",
+          "name": "中央上方轉角",
+          "x": 1.61,
+          "y": 1.2,
+          "type": "turn"
+        },
+        {
+          "id": "turn_center_bottom",
+          "name": "中央下方轉角",
+          "x": 1.61,
+          "y": 0.0,
+          "type": "turn"
+        },
+        {
+          "id": "point_a",
+          "name": "A 點",
+          "x": 4.32,
+          "y": 0.0,
+          "type": "landmark"
+        },
+        {
+          "id": "restroom",
+          "name": "廁所",
+          "x": 4.32,
+          "y": 1.56,
+          "type": "restroom"
+        },
+        {
+          "id": "main_door",
+          "name": "入口大門",
+          "x": -0.25,
+          "y": 0.0,
+          "type": "entrance"
+        },
+        {
+          "id": "sofa_obstacle",
+          "name": "沙發障礙物",
+          "x": 0.85,
+          "y": -0.35,
+          "type": "landmark"
+        },
+        {
+          "id": "upper_wall_left",
+          "name": "上方牆面左側",
+          "x": 1.61,
+          "y": 1.55,
+          "type": "landmark"
+        },
+        {
+          "id": "upper_wall_right",
+          "name": "上方牆面右側",
+          "x": 4.32,
+          "y": 1.56,
+          "type": "landmark"
+        }
+      ],
+      "edges": [
+        {
+          "from": "point_b",
+          "to": "turn_b_top",
+          "distance": 1.2,
+          "type": "hallway",
+          "accessible": true
+        },
+        {
+          "from": "turn_b_top",
+          "to": "turn_center_top",
+          "distance": 1.61,
+          "type": "hallway",
+          "accessible": true
+        },
+        {
+          "from": "turn_center_top",
+          "to": "turn_center_bottom",
+          "distance": 1.2,
+          "type": "hallway",
+          "accessible": true
+        },
+        {
+          "from": "turn_center_bottom",
+          "to": "point_a",
+          "distance": 2.71,
+          "type": "hallway",
+          "accessible": true
+        },
+        {
+          "from": "point_a",
+          "to": "restroom",
+          "distance": 1.56,
+          "type": "hallway",
+          "accessible": true
+        },
+        {
+          "from": "main_door",
+          "to": "point_b",
+          "distance": 0.25,
+          "type": "hallway",
+          "accessible": true
+        }
+      ]
+    }
+  ]
+}

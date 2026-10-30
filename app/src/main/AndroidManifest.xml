@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.IndoorAssist">
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="optional" />
+
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
+        <activity
+            android:name=".activity.VisualMapCollectionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ArTrackingTestActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.Nb2fMapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.QrScanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ArMarkerScanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ARTestActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.BlindNavigationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.NavigationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.GeneralNavigationV1Activity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ModeSelectionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

@@ -1,0 +1,8 @@
+{
+  "packageId": "home_test",
+  "name": "Home Test Map",
+  "floor": 1,
+  "version": "1.0",
+  "mapFile": "map.json",
+  "mapImage": "map.png"
+}
