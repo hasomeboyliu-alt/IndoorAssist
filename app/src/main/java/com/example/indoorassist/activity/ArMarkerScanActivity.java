@@ -6,6 +6,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
+import android.view.Display;
+import android.view.Surface;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -61,6 +63,8 @@ public class ArMarkerScanActivity extends AppCompatActivity implements ARCameraP
         surfaceView.setEGLContextClientVersion(2);
         surfaceView.setRenderer(renderer);
         surfaceView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        surfaceView.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateRendererDisplayGeometry());
         setTitle(R.string.ar_marker_scan_title);
     }
 
@@ -74,6 +78,7 @@ public class ArMarkerScanActivity extends AppCompatActivity implements ARCameraP
         try {
             session.resume();
             renderer.setSession(session);
+            updateRendererDisplayGeometry();
             surfaceView.onResume();
         } catch (CameraNotAvailableException exception) {
             setStatus(getString(R.string.arcore_unavailable, exception.getClass().getSimpleName()));
@@ -107,6 +112,20 @@ public class ArMarkerScanActivity extends AppCompatActivity implements ARCameraP
         }
         ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, REQUEST_CAMERA);
         return false;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            updateRendererDisplayGeometry();
+        }
+    }
+
+    private void updateRendererDisplayGeometry() {
+        Display display = surfaceView.getDisplay();
+        int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
+        renderer.setDisplayGeometry(rotation, surfaceView.getWidth(), surfaceView.getHeight());
     }
 
     private boolean ensureArCoreSession() {

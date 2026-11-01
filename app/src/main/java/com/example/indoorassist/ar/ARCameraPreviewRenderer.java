@@ -3,7 +3,9 @@ package com.example.indoorassist.ar;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
+import android.view.Surface;
 
+import com.google.ar.core.Coordinates2d;
 import com.google.ar.core.Frame;
 import com.google.ar.core.Session;
 
@@ -46,7 +48,7 @@ public class ARCameraPreviewRenderer implements GLSurfaceView.Renderer {
             1.0f, 1.0f
     };
 
-    private static final float[] TEXTURE_COORDS = {
+    private static final float[] DEFAULT_TEXTURE_COORDS = {
             0.0f, 1.0f,
             1.0f, 1.0f,
             0.0f, 0.0f,
@@ -65,18 +67,42 @@ public class ARCameraPreviewRenderer implements GLSurfaceView.Renderer {
     private int textureUniform;
     private int viewportWidth;
     private int viewportHeight;
+    private volatile int displayRotation = Surface.ROTATION_0;
+    private volatile int displayWidth;
+    private volatile int displayHeight;
+    private int appliedDisplayRotation = -1;
+    private int appliedDisplayWidth = -1;
+    private int appliedDisplayHeight = -1;
+    private boolean textureCoordinatesDirty = true;
 
     public ARCameraPreviewRenderer(FrameCallback frameCallback) {
         this.frameCallback = frameCallback;
         quadBuffer = createFloatBuffer(QUAD_COORDS);
-        textureBuffer = createFloatBuffer(TEXTURE_COORDS);
+        textureBuffer = createFloatBuffer(DEFAULT_TEXTURE_COORDS);
     }
 
     public void setSession(Session session) {
         this.session = session;
+        appliedDisplayRotation = -1;
+        appliedDisplayWidth = -1;
+        appliedDisplayHeight = -1;
+        textureCoordinatesDirty = true;
         if (session != null && textureId != -1) {
             session.setCameraTextureName(textureId);
         }
+    }
+
+    /**
+     * Supplies the current Android display rotation and this GLSurfaceView's measured size.
+     * The values are applied on the GL thread immediately before {@link Session#update()}.
+     */
+    public void setDisplayGeometry(int rotation, int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        displayRotation = rotation;
+        displayWidth = width;
+        displayHeight = height;
     }
 
     @Override
@@ -87,6 +113,7 @@ public class ARCameraPreviewRenderer implements GLSurfaceView.Renderer {
         positionAttribute = GLES20.glGetAttribLocation(program, "a_Position");
         textureCoordinateAttribute = GLES20.glGetAttribLocation(program, "a_TexCoord");
         textureUniform = GLES20.glGetUniformLocation(program, "u_Texture");
+        textureCoordinatesDirty = true;
         if (session != null) {
             session.setCameraTextureName(textureId);
         }
@@ -97,9 +124,7 @@ public class ARCameraPreviewRenderer implements GLSurfaceView.Renderer {
         viewportWidth = width;
         viewportHeight = height;
         GLES20.glViewport(0, 0, width, height);
-        if (session != null) {
-            session.setDisplayGeometry(0, width, height);
-        }
+        textureCoordinatesDirty = true;
     }
 
     @Override
@@ -110,15 +135,47 @@ public class ARCameraPreviewRenderer implements GLSurfaceView.Renderer {
         }
 
         try {
-            if (viewportWidth > 0 && viewportHeight > 0) {
-                session.setDisplayGeometry(0, viewportWidth, viewportHeight);
-            }
+            updateDisplayGeometry();
             Frame frame = session.update();
+            updateTextureCoordinates(frame);
             drawCameraBackground();
             frameCallback.onFrame(frame);
         } catch (Exception exception) {
             frameCallback.onRendererError(exception);
         }
+    }
+
+    private void updateDisplayGeometry() {
+        int width = displayWidth > 0 ? displayWidth : viewportWidth;
+        int height = displayHeight > 0 ? displayHeight : viewportHeight;
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        if (displayRotation != appliedDisplayRotation
+                || width != appliedDisplayWidth || height != appliedDisplayHeight) {
+            session.setDisplayGeometry(displayRotation, width, height);
+            appliedDisplayRotation = displayRotation;
+            appliedDisplayWidth = width;
+            appliedDisplayHeight = height;
+            textureCoordinatesDirty = true;
+        }
+    }
+
+    private void updateTextureCoordinates(Frame frame) {
+        if (!textureCoordinatesDirty && !frame.hasDisplayGeometryChanged()) {
+            return;
+        }
+        float[] textureCoordinates = new float[QUAD_COORDS.length];
+        frame.transformCoordinates2d(
+                Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
+                QUAD_COORDS,
+                Coordinates2d.TEXTURE_NORMALIZED,
+                textureCoordinates
+        );
+        textureBuffer.position(0);
+        textureBuffer.put(textureCoordinates);
+        textureBuffer.position(0);
+        textureCoordinatesDirty = false;
     }
 
     private void drawCameraBackground() {

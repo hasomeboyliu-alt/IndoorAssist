@@ -6,6 +6,8 @@ import android.media.Image;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
 import android.os.Environment;
+import android.view.Display;
+import android.view.Surface;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -130,6 +132,8 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         surfaceView.setEGLContextClientVersion(2);
         surfaceView.setRenderer(renderer);
         surfaceView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        surfaceView.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateRendererDisplayGeometry());
     }
 
     private void loadNb2fReferences() {
@@ -154,6 +158,7 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         try {
             session.resume();
             renderer.setSession(session);
+            updateRendererDisplayGeometry();
             surfaceView.onResume();
         } catch (CameraNotAvailableException exception) {
             showSessionError(exception);
@@ -167,6 +172,20 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
             session.pause();
         }
         super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            updateRendererDisplayGeometry();
+        }
+    }
+
+    private void updateRendererDisplayGeometry() {
+        Display display = surfaceView.getDisplay();
+        int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
+        renderer.setDisplayGeometry(rotation, surfaceView.getWidth(), surfaceView.getHeight());
     }
 
     @Override
