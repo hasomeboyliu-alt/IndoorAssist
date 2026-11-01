@@ -13,7 +13,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -86,8 +88,12 @@ public class VisualMapRepository {
 
     public boolean isLikelyDuplicate(VisualMapSample candidate, List<VisualMapSample> samples) {
         for (VisualMapSample existing : samples) {
-            if (!candidate.getReferencePointId().equals(existing.getReferencePointId())) {
+            if (!candidate.getStationId().equals(existing.getStationId())) {
                 continue;
+            }
+            if (!candidate.getImageHash().isEmpty()
+                    && candidate.getImageHash().equals(existing.getImageHash())) {
+                return true;
             }
             double distance = Math.sqrt(Math.pow(candidate.getArX() - existing.getArX(), 2)
                     + Math.pow(candidate.getArY() - existing.getArY(), 2)
@@ -97,6 +103,24 @@ public class VisualMapRepository {
             }
         }
         return false;
+    }
+
+    /** Reports eight relative ARCore-heading sectors; they are not global map headings. */
+    public StationCoverage getStationCoverage(String stationId, List<VisualMapSample> samples) {
+        Set<Integer> sectors = new HashSet<>();
+        int usableSamples = 0;
+        boolean verified = false;
+        for (VisualMapSample sample : samples) {
+            if (!stationId.equals(sample.getStationId())) {
+                continue;
+            }
+            verified |= VisualMapSample.STATION_VERIFIED.equals(sample.getStationMeasurementStatus());
+            if (sample.isValidForLocalization()) {
+                usableSamples++;
+                sectors.add(headingSector(sample.getArHeading()));
+            }
+        }
+        return new StationCoverage(stationId, usableSamples, sectors.size(), verified);
     }
 
     public synchronized File exportSession(String sessionId) throws IOException {
@@ -125,8 +149,21 @@ public class VisualMapRepository {
         for (VisualMapSample sample : samples) {
             array.put(sample.toJson());
         }
-        JSONObject root = new JSONObject().put("format_version", 1).put("session_id", sessionId)
-                .put("samples", array);
+        JSONArray stationSummaries = new JSONArray();
+        Set<String> stationIds = new HashSet<>();
+        for (VisualMapSample sample : samples) {
+            stationIds.add(sample.getStationId());
+        }
+        for (String stationId : stationIds) {
+            stationSummaries.put(getStationCoverage(stationId, samples).toJson());
+        }
+        JSONObject coordinateSystems = new JSONObject()
+                .put("map", "NB2F meters; +x east, +y south; source: map.json")
+                .put("arcore", "session-local ARCore world coordinates; never map coordinates")
+                .put("image", "ARCORE_CPU_IMAGE_UNROTATED; display rotation is per sample");
+        JSONObject root = new JSONObject().put("format_version", 2).put("session_id", sessionId)
+                .put("floor_id", "NB2F").put("coordinate_systems", coordinateSystems)
+                .put("samples", array).put("station_summaries", stationSummaries);
         File temp = new File(directory, METADATA_FILE + ".tmp");
         try (FileOutputStream outputStream = new FileOutputStream(temp)) {
             outputStream.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -180,5 +217,43 @@ public class VisualMapRepository {
     private float headingDifference(float first, float second) {
         float difference = Math.abs(first - second) % 360f;
         return difference > 180f ? 360f - difference : difference;
+    }
+
+    private int headingSector(float heading) {
+        float normalized = (heading % 360f + 360f) % 360f;
+        return ((int) Math.floor((normalized + 22.5f) / 45f)) % 8;
+    }
+
+    public static class StationCoverage {
+        private final String stationId;
+        private final int usableSampleCount;
+        private final int coveredDirectionCount;
+        private final boolean measuredStation;
+
+        StationCoverage(String stationId, int usableSampleCount, int coveredDirectionCount,
+                boolean measuredStation) {
+            this.stationId = stationId;
+            this.usableSampleCount = usableSampleCount;
+            this.coveredDirectionCount = coveredDirectionCount;
+            this.measuredStation = measuredStation;
+        }
+
+        public int getUsableSampleCount() { return usableSampleCount; }
+        public int getCoveredDirectionCount() { return coveredDirectionCount; }
+
+        public boolean isComplete() {
+            return measuredStation && coveredDirectionCount >= 8;
+        }
+
+        JSONObject toJson() throws JSONException {
+            return new JSONObject().put("station_id", stationId)
+                    .put("usable_sample_count", usableSampleCount)
+                    .put("relative_direction_coverage", coveredDirectionCount)
+                    .put("target_direction_count", 8)
+                    .put("station_measurement_status",
+                            measuredStation ? VisualMapSample.STATION_VERIFIED
+                                    : VisualMapSample.STATION_UNVERIFIED)
+                    .put("coverage_complete", isComplete());
+        }
     }
 }

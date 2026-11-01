@@ -63,6 +63,14 @@
                 android:layout_height="wrap_content" />
 
             <EditText
+                android:id="@+id/input_visual_station_id"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/visual_station_id"
+                android:importantForAutofill="no"
+                android:inputType="text" />
+
+            <EditText
                 android:id="@+id/input_visual_reference_id"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -108,6 +116,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/visual_coordinate_verified" />
+
+            <TextView
+                android:id="@+id/text_visual_station_coverage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/indoor_text_secondary" />
 
             <Button
                 android:id="@+id/button_visual_capture"

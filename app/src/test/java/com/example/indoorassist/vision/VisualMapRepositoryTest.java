@@ -6,6 +6,7 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -22,6 +23,8 @@ public class VisualMapRepositoryTest {
         assertEquals(3.0, json.getJSONObject("arcore_position").getDouble("x"), 0.001);
         assertTrue(json.getBoolean("coordinate_verified"));
         assertTrue(json.getBoolean("valid_for_localization"));
+        assertEquals("ARCORE_CPU_IMAGE_UNROTATED", json.getString("image_coordinate_system"));
+        assertEquals(VisualMapSample.STATION_VERIFIED, json.getString("station_measurement_status"));
     }
 
     @Test
@@ -43,6 +46,17 @@ public class VisualMapRepositoryTest {
         assertTrue(repository.exportSession(sample.getSessionId()).exists());
         assertTrue(repository.deleteSample(sample.getSessionId(), sample.getSampleId()));
         assertEquals(0, repository.loadSamples(sample.getSessionId()).size());
+    }
+
+    @Test
+    public void stationCoverageRequiresMeasuredSamplesAndEightDistinctRelativeDirections() {
+        VisualMapRepository repository = new VisualMapRepository(new File("unused"));
+        VisualMapRepository.StationCoverage coverage = repository.getStationCoverage("elevator_w",
+                Collections.singletonList(createSample(true, VisualMapSample.QUALITY_PASS)));
+
+        assertEquals(1, coverage.getUsableSampleCount());
+        assertEquals(1, coverage.getCoveredDirectionCount());
+        assertFalse(coverage.isComplete());
     }
 
     private VisualMapSample createSample(boolean verified, String quality) {

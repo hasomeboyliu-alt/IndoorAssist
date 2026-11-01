@@ -13,18 +13,22 @@ public class CapturedCameraImage {
     public static final String QUALITY_PASS = "PASS";
     public static final String QUALITY_TOO_DARK = "TOO_DARK";
     public static final String QUALITY_TOO_BRIGHT = "TOO_BRIGHT";
+    public static final String QUALITY_TOO_BLURRY = "TOO_BLURRY";
 
     private final byte[] jpegBytes;
     private final int width;
     private final int height;
     private final float averageLuma;
+    private final float sharpness;
     private final String quality;
 
-    private CapturedCameraImage(byte[] jpegBytes, int width, int height, float averageLuma, String quality) {
+    private CapturedCameraImage(byte[] jpegBytes, int width, int height, float averageLuma,
+            float sharpness, String quality) {
         this.jpegBytes = jpegBytes;
         this.width = width;
         this.height = height;
         this.averageLuma = averageLuma;
+        this.sharpness = sharpness;
         this.quality = quality;
     }
 
@@ -36,20 +40,26 @@ public class CapturedCameraImage {
         int height = image.getHeight();
         byte[] nv21 = toNv21(image, width, height);
         float luma = averageLuma(nv21, width * height);
+        float sharpness = meanLumaGradient(nv21, width, height);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         boolean compressed = new YuvImage(nv21, ImageFormat.NV21, width, height, null)
                 .compressToJpeg(new Rect(0, 0, width, height), 90, output);
         if (!compressed) {
             throw new IllegalStateException("Unable to encode JPEG.");
         }
-        String quality = luma < 35f ? QUALITY_TOO_DARK : luma > 220f ? QUALITY_TOO_BRIGHT : QUALITY_PASS;
-        return new CapturedCameraImage(output.toByteArray(), width, height, luma, quality);
+        // This is a conservative, provisional capture-quality signal. Its threshold must be
+        // calibrated with NB 2F field samples before it is used as a localization threshold.
+        String quality = luma < 35f ? QUALITY_TOO_DARK
+                : luma > 220f ? QUALITY_TOO_BRIGHT
+                : sharpness < 4f ? QUALITY_TOO_BLURRY : QUALITY_PASS;
+        return new CapturedCameraImage(output.toByteArray(), width, height, luma, sharpness, quality);
     }
 
     public byte[] getJpegBytes() { return jpegBytes; }
     public int getWidth() { return width; }
     public int getHeight() { return height; }
     public float getAverageLuma() { return averageLuma; }
+    public float getSharpness() { return sharpness; }
     public String getQuality() { return quality; }
 
     private static byte[] toNv21(Image image, int width, int height) {
@@ -91,5 +101,20 @@ public class CapturedCameraImage {
             total += values[index] & 0xff;
         }
         return (float) total / count;
+    }
+
+    private static float meanLumaGradient(byte[] values, int width, int height) {
+        long total = 0;
+        long count = 0;
+        for (int row = 0; row < height - 1; row += 2) {
+            int rowStart = row * width;
+            for (int column = 0; column < width - 1; column += 2) {
+                int value = values[rowStart + column] & 0xff;
+                total += Math.abs(value - (values[rowStart + column + 1] & 0xff));
+                total += Math.abs(value - (values[rowStart + column + width] & 0xff));
+                count += 2;
+            }
+        }
+        return count == 0 ? 0f : (float) total / count;
     }
 }

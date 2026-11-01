@@ -81,11 +81,14 @@
     <string name="visual_map_collection_warning">此頁只採集影像與 ARCore 本機姿態，不會定位使用者；未量測座標會標示為待驗證。</string>
     <string name="visual_reference_node">NB 2F 參考位置（可選後手動修正）</string>
     <string name="visual_reference_id">參考點 ID</string>
+    <string name="visual_station_id">採集站點 ID（例如 P01）</string>
     <string name="visual_map_x">Map X (m)</string>
     <string name="visual_map_y">Map Y (m)</string>
     <string name="visual_map_heading">Map Heading (°)</string>
     <string name="visual_coordinate_verified">此參考座標已完成現地量測與確認</string>
     <string name="visual_coordinate_unverified">目前使用地圖草稿座標，尚未量測。</string>
+    <string name="visual_station_coverage">站點覆蓋：%1$d / 8 個相對方向；可增加或刪除樣本。</string>
+    <string name="visual_station_complete">此站點已具備 8 向已量測且品質合格的離線採集樣本。</string>
     <string name="visual_capture">擷取 ARCore 影格</string>
     <string name="visual_capture_waiting_for_frame">等待下一個可靠 ARCore 影格…</string>
     <string name="visual_capture_requires_tracking">未在 TRACKING 狀態，已拒絕儲存定位樣本。</string>

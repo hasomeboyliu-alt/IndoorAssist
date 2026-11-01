@@ -34,6 +34,7 @@ import com.example.indoorassist.vision.VisualMapRepository;
 import com.example.indoorassist.vision.VisualMapSample;
 import com.google.ar.core.ArCoreApk;
 import com.google.ar.core.Camera;
+import com.google.ar.core.CameraIntrinsics;
 import com.google.ar.core.Config;
 import com.google.ar.core.Frame;
 import com.google.ar.core.Pose;
@@ -49,6 +50,8 @@ import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationExceptio
 
 import java.io.File;
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -65,11 +68,13 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
     private TextView trackingText;
     private TextView captureStatusText;
     private Spinner referenceSpinner;
+    private EditText stationIdInput;
     private EditText referenceIdInput;
     private EditText mapXInput;
     private EditText mapYInput;
     private EditText mapHeadingInput;
     private CheckBox coordinateVerifiedCheck;
+    private TextView stationCoverageText;
     private LinearLayout sampleContainer;
     private final List<VisualMapSample> samples = new ArrayList<>();
     private final ExecutorService diskExecutor = Executors.newSingleThreadExecutor();
@@ -103,11 +108,13 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         trackingText = findViewById(R.id.text_visual_tracking);
         captureStatusText = findViewById(R.id.text_visual_capture_status);
         referenceSpinner = findViewById(R.id.spinner_visual_reference);
+        stationIdInput = findViewById(R.id.input_visual_station_id);
         referenceIdInput = findViewById(R.id.input_visual_reference_id);
         mapXInput = findViewById(R.id.input_visual_map_x);
         mapYInput = findViewById(R.id.input_visual_map_y);
         mapHeadingInput = findViewById(R.id.input_visual_map_heading);
         coordinateVerifiedCheck = findViewById(R.id.check_visual_coordinate_verified);
+        stationCoverageText = findViewById(R.id.text_visual_station_coverage);
         sampleContainer = findViewById(R.id.container_visual_samples);
         findViewById(R.id.button_visual_capture).setOnClickListener(view -> requestCapture());
         findViewById(R.id.button_visual_delete).setOnClickListener(view -> deleteSelectedSample());
@@ -117,11 +124,13 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
                 MapNode node = (MapNode) parent.getItemAtPosition(position);
+                stationIdInput.setText(node.getId());
                 referenceIdInput.setText(node.getId());
                 mapXInput.setText(String.valueOf(node.getX()));
                 mapYInput.setText(String.valueOf(node.getY()));
                 coordinateVerifiedCheck.setChecked(false);
                 captureStatusText.setText(R.string.visual_coordinate_unverified);
+                refreshStationCoverage();
             }
         });
     }
@@ -241,15 +250,16 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
 
     private void requestCapture() {
         try {
+            String stationId = stationIdInput.getText().toString().trim();
             String referenceId = referenceIdInput.getText().toString().trim();
             double mapX = Double.parseDouble(mapXInput.getText().toString().trim());
             double mapY = Double.parseDouble(mapYInput.getText().toString().trim());
             double mapHeading = Double.parseDouble(mapHeadingInput.getText().toString().trim());
-            if (referenceId.isEmpty() || !Double.isFinite(mapX) || !Double.isFinite(mapY)
+            if (stationId.isEmpty() || referenceId.isEmpty() || !Double.isFinite(mapX) || !Double.isFinite(mapY)
                     || !Double.isFinite(mapHeading)) {
                 throw new NumberFormatException();
             }
-            pendingCapture = new CaptureRequest(referenceId, mapX, mapY, mapHeading,
+            pendingCapture = new CaptureRequest(stationId, referenceId, mapX, mapY, mapHeading,
                     coordinateVerifiedCheck.isChecked());
             captureStatusText.setText(R.string.visual_capture_waiting_for_frame);
         } catch (NumberFormatException exception) {
@@ -291,15 +301,25 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         try (Image image = frame.acquireCameraImage()) {
             CapturedCameraImage captured = CapturedCameraImage.from(image);
             Pose pose = camera.getPose();
+            CameraIntrinsics intrinsics = camera.getImageIntrinsics();
+            float[] focalLength = intrinsics.getFocalLength();
+            float[] principalPoint = intrinsics.getPrincipalPoint();
             float[] rotation = pose.getRotationQuaternion();
             float[] zAxis = pose.getZAxis();
             String sampleId = UUID.randomUUID().toString();
             VisualMapSample sample = new VisualMapSample(sampleId, "images/" + sampleId + ".jpg",
-                    System.currentTimeMillis(), "NB2F", request.referenceId, request.mapX, request.mapY,
-                    request.mapHeading, pose.tx(), pose.ty(), pose.tz(), rotation[0], rotation[1], rotation[2],
-                    rotation[3], ArTrackingDisplayFormatter.relativeHeadingDegrees(zAxis[0], zAxis[2]),
+                    System.currentTimeMillis(), "NB2F", request.referenceId, request.stationId,
+                    request.coordinateVerified ? VisualMapSample.STATION_VERIFIED
+                            : VisualMapSample.STATION_UNVERIFIED,
+                    request.mapX, request.mapY, request.mapHeading, pose.tx(), pose.ty(), pose.tz(),
+                    rotation[0], rotation[1], rotation[2], rotation[3],
+                    ArTrackingDisplayFormatter.relativeHeadingDegrees(zAxis[0], zAxis[2]),
                     TrackingState.TRACKING.name(), request.coordinateVerified, sessionId, captured.getWidth(),
-                    captured.getHeight(), captured.getAverageLuma(), captured.getQuality());
+                    captured.getHeight(), captured.getAverageLuma(), captured.getQuality(),
+                    captured.getSharpness(), displayRotationDegrees(), focalLength[0], focalLength[1],
+                    principalPoint[0], principalPoint[1], VisualMapSample.CALIBRATION_NOT_CALIBRATED,
+                    request.coordinateVerified ? "FIELD_MEASUREMENT" : "UNVERIFIED_INPUT", -1d,
+                    sha256(captured.getJpegBytes()));
             saveCapturedSample(sample, captured.getJpegBytes());
         } catch (NotYetAvailableException exception) {
             runOnUiThread(() -> captureStatusText.setText(R.string.visual_capture_frame_unavailable));
@@ -318,6 +338,7 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
                 runOnUiThread(() -> {
                     samples.add(sample);
                     refreshSampleList();
+                    refreshStationCoverage();
                     captureStatusText.setText(duplicate ? R.string.visual_capture_duplicate_warning
                             : sample.isValidForLocalization() ? R.string.visual_capture_saved_valid
                             : R.string.visual_capture_saved_unverified);
@@ -337,6 +358,7 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
                     samples.clear();
                     samples.addAll(loaded);
                     refreshSampleList();
+                    refreshStationCoverage();
                 });
             } catch (Exception exception) {
                 runOnUiThread(() -> captureStatusText.setText(getString(R.string.visual_capture_failed,
@@ -363,6 +385,7 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
                     }
                     selectedSampleId = null;
                     refreshSampleList();
+                    refreshStationCoverage();
                     captureStatusText.setText(R.string.visual_delete_success);
                 });
             } catch (Exception exception) {
@@ -411,6 +434,39 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         return new File(pictures == null ? getFilesDir() : pictures, "visual_map");
     }
 
+    private void refreshStationCoverage() {
+        if (stationCoverageText == null || stationIdInput == null) {
+            return;
+        }
+        String stationId = stationIdInput.getText().toString().trim();
+        if (stationId.isEmpty()) {
+            stationCoverageText.setText("");
+            return;
+        }
+        VisualMapRepository.StationCoverage coverage = repository.getStationCoverage(stationId, samples);
+        stationCoverageText.setText(getString(R.string.visual_station_coverage,
+                coverage.getCoveredDirectionCount()));
+        if (coverage.isComplete()) {
+            captureStatusText.setText(R.string.visual_station_complete);
+        }
+    }
+
+    private int displayRotationDegrees() {
+        Display display = surfaceView.getDisplay();
+        int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
+        return rotation == Surface.ROTATION_90 ? 90 : rotation == Surface.ROTATION_180 ? 180
+                : rotation == Surface.ROTATION_270 ? 270 : 0;
+    }
+
+    private String sha256(byte[] bytes) throws NoSuchAlgorithmException {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder builder = new StringBuilder(hash.length * 2);
+        for (byte value : hash) {
+            builder.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
+        }
+        return builder.toString();
+    }
+
     @Override
     public void onRendererError(Exception exception) {
         runOnUiThread(() -> showSessionError(exception));
@@ -438,14 +494,16 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
     }
 
     private static class CaptureRequest {
+        private final String stationId;
         private final String referenceId;
         private final double mapX;
         private final double mapY;
         private final double mapHeading;
         private final boolean coordinateVerified;
 
-        private CaptureRequest(String referenceId, double mapX, double mapY, double mapHeading,
+        private CaptureRequest(String stationId, String referenceId, double mapX, double mapY, double mapHeading,
                 boolean coordinateVerified) {
+            this.stationId = stationId;
             this.referenceId = referenceId;
             this.mapX = mapX;
             this.mapY = mapY;
