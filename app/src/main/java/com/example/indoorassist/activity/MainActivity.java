@@ -27,6 +27,7 @@ public class MainActivity extends AppCompatActivity {
         View nb2fMapButton = findViewById(R.id.button_nb2f_map);
         View arTrackingButton = findViewById(R.id.button_ar_tracking);
         View visualMapButton = findViewById(R.id.button_visual_map_collection);
+        View visualLandmarkButton = findViewById(R.id.button_visual_landmark);
 
         generalNavigationButton.setOnClickListener(view ->
                 startActivity(new Intent(this, GeneralNavigationV1Activity.class)));
@@ -45,6 +46,9 @@ public class MainActivity extends AppCompatActivity {
 
         visualMapButton.setOnClickListener(view ->
                 startActivity(new Intent(this, VisualMapCollectionActivity.class)));
+
+        visualLandmarkButton.setOnClickListener(view ->
+                startActivity(new Intent(this, VisualLandmarkActivity.class)));
     }
 
     private void logHomeTestMapSummary() {

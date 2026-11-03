@@ -272,6 +272,38 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/button_visual_landmark"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/home_secondary_left_tile"
+                android:clickable="true"
+                android:contentDescription="@string/visual_landmark_home"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/visual_landmark_home"
+                    android:textColor="@color/indoor_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/visual_landmark_home_hint"
+                    android:textColor="@color/home_text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
         </LinearLayout>
 
     </LinearLayout>

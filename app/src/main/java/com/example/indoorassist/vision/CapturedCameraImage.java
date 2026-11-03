@@ -14,6 +14,9 @@ public class CapturedCameraImage {
     public static final String QUALITY_TOO_DARK = "TOO_DARK";
     public static final String QUALITY_TOO_BRIGHT = "TOO_BRIGHT";
     public static final String QUALITY_TOO_BLURRY = "TOO_BLURRY";
+    public static final String FAILURE_NONE = "NONE";
+    public static final String FAILURE_LOW_LIGHT = "LOW_LIGHT";
+    public static final String FAILURE_BLURRY = "BLURRY";
 
     private final byte[] jpegBytes;
     private final int width;
@@ -49,7 +52,9 @@ public class CapturedCameraImage {
         }
         // This is a conservative, provisional capture-quality signal. Its threshold must be
         // calibrated with NB 2F field samples before it is used as a localization threshold.
-        String quality = luma < 35f ? QUALITY_TOO_DARK
+        // Below 22 the Pixel CPU frame has too little signal for a dependable reference image.
+        // This is a capture diagnostic, never a reason to discard the original JPEG.
+        String quality = luma < 22f ? QUALITY_TOO_DARK
                 : luma > 220f ? QUALITY_TOO_BRIGHT
                 : sharpness < 4f ? QUALITY_TOO_BLURRY : QUALITY_PASS;
         return new CapturedCameraImage(output.toByteArray(), width, height, luma, sharpness, quality);
@@ -61,6 +66,12 @@ public class CapturedCameraImage {
     public float getAverageLuma() { return averageLuma; }
     public float getSharpness() { return sharpness; }
     public String getQuality() { return quality; }
+    public String getFailureReason() {
+        if (QUALITY_TOO_DARK.equals(quality)) return FAILURE_LOW_LIGHT;
+        if (QUALITY_TOO_BLURRY.equals(quality)) return FAILURE_BLURRY;
+        return FAILURE_NONE;
+    }
+    public boolean isRecognitionQualityUsable() { return QUALITY_PASS.equals(quality); }
 
     private static byte[] toNv21(Image image, int width, int height) {
         byte[] result = new byte[width * height * 3 / 2];

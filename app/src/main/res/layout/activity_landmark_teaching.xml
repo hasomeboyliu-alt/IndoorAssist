@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="260dp">
+        <android.opengl.GLSurfaceView android:id="@+id/landmark_teaching_surface" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/text_landmark_teaching_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="12dp" android:background="#D9111827" android:padding="10dp" android:textColor="#FFFFFF" />
+    </FrameLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+        <EditText android:id="@+id/input_landmark_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/landmark_name" android:inputType="text" />
+        <Spinner android:id="@+id/spinner_landmark_type" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/landmark_fixed_details" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <EditText android:id="@+id/input_landmark_map_x" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="@string/landmark_map_x" android:inputType="numberDecimal|numberSigned" />
+            <EditText android:id="@+id/input_landmark_map_y" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="@string/landmark_map_y" android:inputType="numberDecimal|numberSigned" />
+            <EditText android:id="@+id/input_landmark_map_heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="@string/landmark_map_heading" android:inputType="numberDecimal|numberSigned" />
+        </LinearLayout>
+        <EditText android:id="@+id/input_landmark_node" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/landmark_node_id" android:inputType="text" />
+        <CheckBox android:id="@+id/check_landmark_fixed_verified" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/landmark_fixed_verified" />
+        <CheckBox android:id="@+id/check_landmark_enhancement" android:layout_width="match_parent" android:layout_height="wrap_content" android:checked="true" android:text="@string/landmark_enhancement" />
+        <Button android:id="@+id/button_landmark_capture" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/landmark_capture" android:textAllCaps="false" />
+        <TextView android:id="@+id/text_landmark_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        <TextView android:id="@+id/text_landmark_capture_debug" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        <Button android:id="@+id/button_landmark_save_draft" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/landmark_save_draft" android:textAllCaps="false" />
+        <Button android:id="@+id/button_landmark_teaching_back" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:text="@string/ar_back" android:textAllCaps="false" />
+    </LinearLayout></ScrollView>
+</LinearLayout>

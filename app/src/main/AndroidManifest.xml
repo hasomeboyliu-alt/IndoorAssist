@@ -23,6 +23,15 @@
             android:value="barcode_ui" />
 
         <activity
+            android:name=".activity.LandmarkRecognitionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.LandmarkTeachingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.VisualLandmarkActivity"
+            android:exported="false" />
+        <activity
             android:name=".activity.VisualMapCollectionActivity"
             android:exported="false" />
         <activity

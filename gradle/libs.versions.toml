@@ -10,6 +10,7 @@ constraintlayout = "2.2.1"
 arcore = "1.56.0"
 json = "20250517"
 codeScanner = "16.1.0"
+opencv = "4.13.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -22,6 +23,7 @@ constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayo
 arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
 json = { group = "org.json", name = "json", version.ref = "json" }
 code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

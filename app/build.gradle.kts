@@ -42,6 +42,7 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.arcore)
     implementation(libs.code.scanner)
+    implementation(libs.opencv)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

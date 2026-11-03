@@ -1,435 +1,746 @@
 {
- "meta": {
-  "unit": "m",
-  "origin": "北側主牆與西牆交角 (0,0)",
-  "x": "向東為正",
-  "y": "向南為正",
-  "lower_west_wall_x": 14.8,
-  "lower_east_wall_x": 55.3
- },
- "floor": [
-  [
-   0,
-   0
+  "meta": {
+    "unit": "m",
+    "origin": "北側主牆與西牆交角 (0,0)",
+    "x": "向東為正",
+    "y": "向南為正",
+    "lower_west_wall_x": 14.8,
+    "lower_east_wall_x": 55.3,
+    "door_width": 0.8,
+    "door_offset_from_partition": 0.3,
+    "nav_point_offset_from_wall": 0.5,
+    "classroom_door_coordinate_status": "UNVERIFIED",
+    "classroom_door_generation": "tools/generate_nb2f_floorplan.py"
+  },
+  "floor": [
+    [
+      0,
+      0
+    ],
+    [
+      74,
+      0
+    ],
+    [
+      74,
+      -3.35
+    ],
+    [
+      81.5,
+      -3.35
+    ],
+    [
+      81.5,
+      0
+    ],
+    [
+      90.5,
+      0
+    ],
+    [
+      90.5,
+      0.7
+    ],
+    [
+      92.3,
+      0.7
+    ],
+    [
+      92.3,
+      2.0
+    ],
+    [
+      91.1,
+      2.0
+    ],
+    [
+      91.1,
+      3.1
+    ],
+    [
+      90.2,
+      3.1
+    ],
+    [
+      90.2,
+      9.1
+    ],
+    [
+      76.95,
+      9.1
+    ],
+    [
+      76.95,
+      8.6
+    ],
+    [
+      55.3,
+      8.6
+    ],
+    [
+      55.3,
+      12.46
+    ],
+    [
+      55.9,
+      12.46
+    ],
+    [
+      55.9,
+      13.96
+    ],
+    [
+      14.8,
+      13.96
+    ],
+    [
+      14.8,
+      8.9
+    ],
+    [
+      0,
+      8.9
+    ]
   ],
-  [
-   74,
-   0
+  "pillars": [
+    {
+      "id": "P1",
+      "x": 3.4,
+      "y": 3,
+      "w": 0.9,
+      "h": 0.7
+    },
+    {
+      "id": "P2",
+      "x": 14.05,
+      "y": 3,
+      "w": 0.7,
+      "h": 0.7
+    },
+    {
+      "id": "P3",
+      "x": 24.5,
+      "y": 3,
+      "w": 0.7,
+      "h": 0.7
+    },
+    {
+      "id": "P4",
+      "x": 34.65,
+      "y": 3,
+      "w": 0.7,
+      "h": 0.7
+    },
+    {
+      "id": "P5",
+      "x": 45.2,
+      "y": 3,
+      "w": 0.7,
+      "h": 0.7
+    },
+    {
+      "id": "P6",
+      "x": 55.7,
+      "y": 3,
+      "w": 0.7,
+      "h": 0.7
+    },
+    {
+      "id": "P7",
+      "x": 66.2,
+      "y": 3,
+      "w": 0.9,
+      "h": 0.7
+    },
+    {
+      "id": "P8",
+      "x": 76.9,
+      "y": 3,
+      "w": 1.09,
+      "h": 0.7
+    },
+    {
+      "id": "P9",
+      "x": 83.69,
+      "y": 3,
+      "w": 1.09,
+      "h": 0.7
+    },
+    {
+      "id": "Q3",
+      "x": 24.4,
+      "y": 9.05,
+      "w": 0.9,
+      "h": 0.7
+    },
+    {
+      "id": "Q4",
+      "x": 34.55,
+      "y": 9.05,
+      "w": 0.9,
+      "h": 0.7
+    },
+    {
+      "id": "Q5",
+      "x": 45.1,
+      "y": 9.05,
+      "w": 0.9,
+      "h": 0.7
+    }
   ],
-  [
-   74,
-   -3.35
+  "zones": [
+    {
+      "id": "stair_w",
+      "name": "樓梯",
+      "kind": "stair",
+      "x": 12.66,
+      "y": 4.5,
+      "w": 13,
+      "h": 2.5
+    },
+    {
+      "id": "stair_e",
+      "name": "樓梯",
+      "kind": "stair",
+      "x": 71.2,
+      "y": 4.3,
+      "w": 13,
+      "h": 2.5
+    },
+    {
+      "id": "ramp",
+      "name": "斜坡",
+      "kind": "ramp",
+      "x": 14.8,
+      "y": 11.61,
+      "w": 10.15,
+      "h": 2.35
+    },
+    {
+      "id": "stair_hall",
+      "name": "國際會議廳樓梯",
+      "kind": "stair",
+      "x": 35.75,
+      "y": 11.26,
+      "w": 9.6,
+      "h": 2.7,
+      "entrance": true
+    },
+    {
+      "id": "water",
+      "name": "飲水機",
+      "kind": "fixture",
+      "x": 90.62,
+      "y": 2.05,
+      "w": 0.44,
+      "h": 0.47
+    }
   ],
-  [
-   81.5,
-   -3.35
+  "openings": [
+    {
+      "name": "緊急出口",
+      "kind": "exit",
+      "a": [
+        0.5,
+        0
+      ],
+      "b": [
+        2.8,
+        0
+      ]
+    },
+    {
+      "name": "電梯口",
+      "kind": "elevator",
+      "a": [
+        0,
+        0.8
+      ],
+      "b": [
+        0,
+        2.6
+      ]
+    },
+    {
+      "name": "EXIT",
+      "kind": "exit",
+      "a": [
+        66.65,
+        0
+      ],
+      "b": [
+        68.15,
+        0
+      ]
+    },
+    {
+      "name": "電梯",
+      "kind": "elevator",
+      "a": [
+        83.15,
+        0
+      ],
+      "b": [
+        84.22,
+        0
+      ]
+    },
+    {
+      "name": "男廁",
+      "kind": "wc",
+      "a": [
+        88.3,
+        0
+      ],
+      "b": [
+        90.0,
+        0
+      ],
+      "approx": true
+    },
+    {
+      "name": "門 0.8m",
+      "kind": "door",
+      "a": [
+        90.78,
+        0.7
+      ],
+      "b": [
+        91.58,
+        0.7
+      ]
+    },
+    {
+      "name": "女廁",
+      "kind": "wc",
+      "a": [
+        91.37,
+        2.0
+      ],
+      "b": [
+        92.3,
+        2.0
+      ]
+    },
+    {
+      "name": "國際會議廳入口（斜坡）",
+      "kind": "exit",
+      "a": [
+        14.8,
+        13.96
+      ],
+      "b": [
+        16.5,
+        13.96
+      ]
+    },
+    {
+      "name": "國際會議廳入口（樓梯）",
+      "kind": "entrance",
+      "a": [
+        35.75,
+        11.26
+      ],
+      "b": [
+        45.35,
+        11.26
+      ],
+      "note": "由北側走廊進入樓梯；進入方向為推測"
+    }
   ],
-  [
-   81.5,
-   0
+  "markers": [
+    {
+      "name": "消防栓",
+      "kind": "hydrant",
+      "x": 69.98,
+      "y": 0.2,
+      "span": [
+        68.95,
+        71.0
+      ],
+      "note": "起點=EXIT右緣+80cm，終點=凹室轉角−3m；寬度為推算"
+    }
   ],
-  [
-   90.5,
-   0
+  "rooms": [
+    {
+      "name": "NB201",
+      "x0": 3.85,
+      "x1": 14.4,
+      "wall_y": 0.0,
+      "width": 10.55,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb201_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            4.15,
+            0.0
+          ],
+          "b": [
+            4.95,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            4.55,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb201_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            13.3,
+            0.0
+          ],
+          "b": [
+            14.1,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            13.7,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "NB202",
+      "x0": 14.4,
+      "x1": 24.85,
+      "wall_y": 0.0,
+      "width": 10.45,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb202_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            14.7,
+            0.0
+          ],
+          "b": [
+            15.5,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            15.1,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb202_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            23.75,
+            0.0
+          ],
+          "b": [
+            24.55,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            24.15,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "NB203",
+      "x0": 24.85,
+      "x1": 35.0,
+      "wall_y": 0.0,
+      "width": 10.15,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb203_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            25.15,
+            0.0
+          ],
+          "b": [
+            25.95,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            25.55,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb203_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            33.9,
+            0.0
+          ],
+          "b": [
+            34.7,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            34.3,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "NB204",
+      "x0": 35.0,
+      "x1": 45.55,
+      "wall_y": 0.0,
+      "width": 10.55,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb204_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            35.3,
+            0.0
+          ],
+          "b": [
+            36.1,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            35.7,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb204_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            44.45,
+            0.0
+          ],
+          "b": [
+            45.25,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            44.85,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "NB205",
+      "x0": 45.55,
+      "x1": 56.05,
+      "wall_y": 0.0,
+      "width": 10.5,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb205_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            45.85,
+            0.0
+          ],
+          "b": [
+            46.65,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            46.25,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb205_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            54.95,
+            0.0
+          ],
+          "b": [
+            55.75,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            55.35,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "name": "NB206",
+      "x0": 56.05,
+      "x1": 66.65,
+      "wall_y": 0.0,
+      "width": 10.6,
+      "width_basis": "adjacent_pillar_center_distance",
+      "note": "兩扇門、門距隔間牆與可通行性均待現場量測；不得用於即時行走導航。",
+      "doors": [
+        {
+          "id": "nb206_door_west",
+          "name": "西側門",
+          "side": "west",
+          "a": [
+            56.35,
+            0.0
+          ],
+          "b": [
+            57.15,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            56.75,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        },
+        {
+          "id": "nb206_door_east",
+          "name": "東側門",
+          "side": "east",
+          "a": [
+            65.55,
+            0.0
+          ],
+          "b": [
+            66.35,
+            0.0
+          ],
+          "width": 0.8,
+          "door_offset_from_partition": 0.3,
+          "nav_point": [
+            65.95,
+            0.5
+          ],
+          "nav_point_offset_from_wall": 0.5,
+          "nav_point_geometry_check": "geometry-clear; corridor width and actual doorway access remain UNVERIFIED",
+          "coordinate_status": "UNVERIFIED",
+          "accessibility_status": "UNVERIFIED",
+          "front_or_back": "UNVERIFIED"
+        }
+      ]
+    }
   ],
-  [
-   90.5,
-   0.7
-  ],
-  [
-   92.3,
-   0.7
-  ],
-  [
-   92.3,
-   2.0
-  ],
-  [
-   91.1,
-   2.0
-  ],
-  [
-   91.1,
-   3.1
-  ],
-  [
-   90.2,
-   3.1
-  ],
-  [
-   90.2,
-   9.1
-  ],
-  [
-   76.95,
-   9.1
-  ],
-  [
-   76.95,
-   8.6
-  ],
-  [
-   55.3,
-   8.6
-  ],
-  [
-   55.3,
-   12.46
-  ],
-  [
-   55.9,
-   12.46
-  ],
-  [
-   55.9,
-   13.96
-  ],
-  [
-   14.8,
-   13.96
-  ],
-  [
-   14.8,
-   8.9
-  ],
-  [
-   0,
-   8.9
+  "barriers": [
+    {
+      "name": "玻璃扶手",
+      "kind": "glass_rail",
+      "a": [
+        35.75,
+        11.26
+      ],
+      "b": [
+        35.75,
+        13.96
+      ]
+    },
+    {
+      "name": "玻璃扶手",
+      "kind": "glass_rail",
+      "a": [
+        45.35,
+        11.26
+      ],
+      "b": [
+        45.35,
+        13.96
+      ]
+    }
   ]
- ],
- "pillars": [
-  {
-   "id": "P1",
-   "x": 3.4,
-   "y": 3,
-   "w": 0.9,
-   "h": 0.7
-  },
-  {
-   "id": "P2",
-   "x": 14.05,
-   "y": 3,
-   "w": 0.7,
-   "h": 0.7
-  },
-  {
-   "id": "P3",
-   "x": 24.5,
-   "y": 3,
-   "w": 0.7,
-   "h": 0.7
-  },
-  {
-   "id": "P4",
-   "x": 34.65,
-   "y": 3,
-   "w": 0.7,
-   "h": 0.7
-  },
-  {
-   "id": "P5",
-   "x": 45.2,
-   "y": 3,
-   "w": 0.7,
-   "h": 0.7
-  },
-  {
-   "id": "P6",
-   "x": 55.7,
-   "y": 3,
-   "w": 0.7,
-   "h": 0.7
-  },
-  {
-   "id": "P7",
-   "x": 66.2,
-   "y": 3,
-   "w": 0.9,
-   "h": 0.7
-  },
-  {
-   "id": "P8",
-   "x": 76.9,
-   "y": 3,
-   "w": 1.09,
-   "h": 0.7
-  },
-  {
-   "id": "P9",
-   "x": 83.69,
-   "y": 3,
-   "w": 1.09,
-   "h": 0.7
-  },
-  {
-   "id": "Q3",
-   "x": 24.4,
-   "y": 9.05,
-   "w": 0.9,
-   "h": 0.7
-  },
-  {
-   "id": "Q4",
-   "x": 34.55,
-   "y": 9.05,
-   "w": 0.9,
-   "h": 0.7
-  },
-  {
-   "id": "Q5",
-   "x": 45.1,
-   "y": 9.05,
-   "w": 0.9,
-   "h": 0.7
-  }
- ],
- "zones": [
-  {
-   "id": "stair_w",
-   "name": "樓梯",
-   "kind": "stair",
-   "x": 12.66,
-   "y": 4.5,
-   "w": 13,
-   "h": 2.5
-  },
-  {
-   "id": "stair_e",
-   "name": "樓梯",
-   "kind": "stair",
-   "x": 71.2,
-   "y": 4.3,
-   "w": 13,
-   "h": 2.5
-  },
-  {
-   "id": "ramp",
-   "name": "斜坡",
-   "kind": "ramp",
-   "x": 14.8,
-   "y": 11.61,
-   "w": 10.15,
-   "h": 2.35
-  },
-  {
-   "id": "stair_hall",
-   "name": "國際會議廳樓梯",
-   "kind": "stair",
-   "x": 35.75,
-   "y": 11.26,
-   "w": 9.6,
-   "h": 2.7,
-   "entrance": true
-  },
-  {
-   "id": "water",
-   "name": "飲水機",
-   "kind": "fixture",
-   "x": 90.62,
-   "y": 2.05,
-   "w": 0.44,
-   "h": 0.47
-  }
- ],
- "openings": [
-  {
-   "name": "緊急出口",
-   "kind": "exit",
-   "a": [
-    0.5,
-    0
-   ],
-   "b": [
-    2.8,
-    0
-   ]
-  },
-  {
-   "name": "電梯口",
-   "kind": "elevator",
-   "a": [
-    0,
-    0.8
-   ],
-   "b": [
-    0,
-    2.6
-   ]
-  },
-  {
-   "name": "EXIT",
-   "kind": "exit",
-   "a": [
-    66.65,
-    0
-   ],
-   "b": [
-    68.15,
-    0
-   ]
-  },
-  {
-   "name": "電梯",
-   "kind": "elevator",
-   "a": [
-    83.15,
-    0
-   ],
-   "b": [
-    84.22,
-    0
-   ]
-  },
-  {
-   "name": "男廁",
-   "kind": "wc",
-   "a": [
-    88.3,
-    0
-   ],
-   "b": [
-    90.0,
-    0
-   ],
-   "approx": true
-  },
-  {
-   "name": "門 0.8m",
-   "kind": "door",
-   "a": [
-    90.78,
-    0.7
-   ],
-   "b": [
-    91.58,
-    0.7
-   ]
-  },
-  {
-   "name": "女廁",
-   "kind": "wc",
-   "a": [
-    91.37,
-    2.0
-   ],
-   "b": [
-    92.3,
-    2.0
-   ]
-  },
-  {
-   "name": "國際會議廳入口（斜坡）",
-   "kind": "exit",
-   "a": [
-    14.8,
-    13.96
-   ],
-   "b": [
-    16.5,
-    13.96
-   ]
-  },
-  {
-   "name": "國際會議廳入口（樓梯）",
-   "kind": "entrance",
-   "a": [
-    35.75,
-    11.26
-   ],
-   "b": [
-    45.35,
-    11.26
-   ],
-   "note": "由北側走廊進入樓梯；進入方向為推測"
-  }
- ],
- "markers": [
-  {
-   "name": "消防栓",
-   "kind": "hydrant",
-   "x": 69.98,
-   "y": 0.2,
-   "span": [
-    68.95,
-    71.0
-   ],
-   "note": "起點=EXIT右緣+80cm，終點=凹室轉角−3m；寬度為推算"
-  }
- ],
- "rooms": [
-  {
-   "name": "NB201",
-   "x0": 3.85,
-   "x1": 14.4,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  },
-  {
-   "name": "NB202",
-   "x0": 14.4,
-   "x1": 24.85,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  },
-  {
-   "name": "NB203",
-   "x0": 24.85,
-   "x1": 35.0,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  },
-  {
-   "name": "NB204",
-   "x0": 35.0,
-   "x1": 45.55,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  },
-  {
-   "name": "NB205",
-   "x0": 45.55,
-   "x1": 56.05,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  },
-  {
-   "name": "NB206",
-   "x0": 56.05,
-   "x1": 66.65,
-   "wall_y": 0,
-   "door": null,
-   "note": "門口位置待量"
-  }
- ],
- "barriers": [
-  {
-   "name": "玻璃扶手",
-   "kind": "glass_rail",
-   "a": [
-    35.75,
-    11.26
-   ],
-   "b": [
-    35.75,
-    13.96
-   ]
-  },
-  {
-   "name": "玻璃扶手",
-   "kind": "glass_rail",
-   "a": [
-    45.35,
-    11.26
-   ],
-   "b": [
-    45.35,
-    13.96
-   ]
-  }
- ]
 }
