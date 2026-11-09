@@ -25,7 +25,8 @@ public class Nb2fMapView extends View {
     private static final float MAX_ZOOM = 5.0f;
 
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Paint routePaint = createPaint(Color.rgb(220, 48, 48), Paint.Style.STROKE);
+    private final Paint routeOutlinePaint = createPaint(Color.rgb(35, 54, 63), Paint.Style.STROKE);
+    private final Paint routePaint = createPaint(Color.rgb(242, 183, 32), Paint.Style.STROKE);
     private final Paint nodePaint = createPaint(Color.rgb(30, 92, 140), Paint.Style.FILL);
     private final Paint startPaint = createPaint(Color.rgb(23, 130, 83), Paint.Style.FILL);
     private final Paint destinationPaint = createPaint(Color.rgb(210, 45, 45), Paint.Style.FILL);
@@ -53,6 +54,8 @@ public class Nb2fMapView extends View {
         super(context, attrs);
         routePaint.setStrokeCap(Paint.Cap.ROUND);
         routePaint.setStrokeJoin(Paint.Join.ROUND);
+        routeOutlinePaint.setStrokeCap(Paint.Cap.ROUND);
+        routeOutlinePaint.setStrokeJoin(Paint.Join.ROUND);
         labelPaint.setTextSize(13f);
         scaleDetector = new ScaleGestureDetector(context, new ScaleListener());
         gestureDetector = new GestureDetector(context, new GestureListener());
@@ -124,10 +127,12 @@ public class Nb2fMapView extends View {
         if (routeNodes.size() < 2) {
             return;
         }
+        routeOutlinePaint.setStrokeWidth(10f / totalScale);
         routePaint.setStrokeWidth(6f / totalScale);
         for (int index = 0; index < routeNodes.size() - 1; index++) {
             MapNode from = routeNodes.get(index);
             MapNode to = routeNodes.get(index + 1);
+            canvas.drawLine(toImageX(from), toImageY(from), toImageX(to), toImageY(to), routeOutlinePaint);
             canvas.drawLine(toImageX(from), toImageY(from), toImageX(to), toImageY(to), routePaint);
         }
     }

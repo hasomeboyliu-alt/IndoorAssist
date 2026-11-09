@@ -22,4 +22,12 @@ public class MapImageCoordinateMapperTest {
         assertEquals(1960.17, mapper.toImageX(90.84, 2048), 0.01);
         assertEquals(164.55, mapper.toImageY(2.285, 465), 0.01);
     }
+
+    @Test
+    public void northPillarCorridorRouteUsesTheSameMapCoordinatesAsTheFloorPlan() {
+        assertEquals(152.18, mapper.toImageY(1.7, 465), 0.01);
+        assertEquals(73.90, mapper.toImageX(1.5, 2048), 0.01);
+        assertEquals(1465.27, mapper.toImageX(67.4, 2048), 0.01);
+        assertEquals(1929.76, mapper.toImageX(89.4, 2048), 0.01);
+    }
 }

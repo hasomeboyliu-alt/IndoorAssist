@@ -23,15 +23,18 @@ public class Nb2fMapIntegrationTest {
         assertEquals(2, manifest.getFloor());
         assertEquals(92.3, map.getMapSize().getWidth(), 0.001);
         assertEquals(13.96, map.getMapSize().getHeight(), 0.001);
-        assertEquals(10, map.getNodes().size());
-        assertEquals(9, map.getEdges().size());
+        assertEquals(13, map.getNodes().size());
+        assertEquals(13, map.getEdges().size());
         assertNotNull(map.getNodeById("water"));
 
         Route route = new AStarPathFinder().findRoute(map, "elevator_w", "water");
         assertTrue(!route.isEmpty());
         assertEquals("elevator_w", route.getNodes().get(0).getId());
         assertEquals("water", route.getNodes().get(route.getNodes().size() - 1).getId());
-        assertEquals(92.507, route.getTotalDistance(), 0.001);
+        assertEquals(90.954, route.getTotalDistance(), 0.001);
+        assertEquals("north_corridor_w", route.getNodes().get(1).getId());
+        assertEquals("north_corridor_mid", route.getNodes().get(2).getId());
+        assertEquals("north_corridor_e", route.getNodes().get(3).getId());
     }
 
     private String read(Path file) throws Exception {

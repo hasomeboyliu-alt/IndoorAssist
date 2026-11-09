@@ -116,11 +116,25 @@ public class Nb2fMapActivity extends AppCompatActivity {
         builder.append(String.format(Locale.TAIWAN,
                 "\n\n目前圖網最小障礙淨距：%.2f 公尺（%s）",
                 routeReview.getMinimumClearanceMeters(), routeReview.getNearestObstacle()));
-        builder.append(String.format(Locale.TAIWAN,
-                "\n直線候選：%.1f 公尺，較目前短 %.1f 公尺；最小淨距 %.2f 公尺（%s）。",
-                directDistance, distance - directDistance,
-                directReview.getMinimumClearanceMeters(), directReview.getNearestObstacle()));
+        if (isDefaultNorthCorridorRoute(nodes)) {
+            builder.append("\n主線：沿北側牆面與柱列之間通道直行，最後轉向飲水機。");
+            builder.append(String.format(Locale.TAIWAN,
+                    "\n相較保留的南側備援路網縮短約 %.1f 公尺。", 92.507 - distance));
+        } else {
+            builder.append(String.format(Locale.TAIWAN,
+                    "\n兩點直線距離：%.1f 公尺；最小淨距 %.2f 公尺（%s）。",
+                    directDistance, directReview.getMinimumClearanceMeters(), directReview.getNearestObstacle()));
+        }
         builder.append("\n").append(getString(R.string.nb2f_route_data_notice));
         return builder.toString();
+    }
+
+    private boolean isDefaultNorthCorridorRoute(List<MapNode> nodes) {
+        return nodes.size() == 5
+                && "elevator_w".equals(nodes.get(0).getId())
+                && "north_corridor_w".equals(nodes.get(1).getId())
+                && "north_corridor_mid".equals(nodes.get(2).getId())
+                && "north_corridor_e".equals(nodes.get(3).getId())
+                && "water".equals(nodes.get(4).getId());
     }
 }

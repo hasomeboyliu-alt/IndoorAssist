@@ -12,6 +12,21 @@
     "classroom_door_coordinate_status": "UNVERIFIED",
     "classroom_door_generation": "tools/generate_nb2f_floorplan.py"
   },
+  "navigation": {
+    "field_safety_status": "PENDING_ON_SITE_VALIDATION",
+    "walkable_corridors": [
+      {
+        "id": "north_pillar_corridor",
+        "name": "北側牆面與柱列之間通道",
+        "centerline": [[0.0, 1.7], [89.4, 1.7]],
+        "status": "CONFIRMED_WALKABLE_BY_PROJECT_TEAM",
+        "obstacles_retained": ["north_wall", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
+        "note": "此記錄只表示通道可通行；淨寬、動態障礙與視障實際導航安全性仍待現場驗證。"
+      }
+    ],
+    "primary_route": ["elevator_w", "north_corridor_w", "north_corridor_mid", "north_corridor_e", "water"],
+    "fallback_route": ["elevator_w", "corridor_w", "stairs_w", "corridor_mid", "exit_mid", "corridor_e", "water"]
+  },
   "floor": [
     [
       0,

@@ -10,14 +10,14 @@
     <string name="general_navigation_hint">起點 / 終點</string>
     <string name="map_preview">QR\n測試</string>
     <string name="map_preview_hint">手動校正定位</string>
-    <string name="nb2f_home_map">NB 2F\n地圖</string>
+    <string name="nb2f_home_map">NB B2\n地圖</string>
     <string name="nb2f_home_map_hint">路線視覺預覽</string>
-    <string name="nb2f_map_title">NB 二樓路線預覽</string>
+    <string name="nb2f_map_title">NB B2 路線預覽</string>
     <string name="nb2f_map_warning">這是尚未實測的地圖路線預覽，不會確認即時位置或朝向；請勿依此獨自行走。</string>
     <string name="nb2f_reset_view">重設檢視</string>
     <string name="nb2f_show_route">顯示路線</string>
     <string name="nb2f_map_load_failed">NB 2F 地圖載入失敗。</string>
-    <string name="nb2f_route_data_notice">直線捷徑與目前路網皆未通過現地淨寬／安全緩衝確認，不會作為即時導航指令。</string>
+    <string name="nb2f_route_data_notice">北側柱列通道已登錄為可通行；牆面、柱子與動態障礙仍不可穿越。此路線的淨寬、定位誤差與視障實際導航安全性尚待現場測試，不會作為即時導航指令。</string>
     <string name="general_placeholder_title">一般導航模式</string>
     <string name="start_location">起點</string>
     <string name="destination_location">目的地</string>

@@ -13,14 +13,28 @@ import static org.junit.Assert.assertTrue;
 
 public class Nb2fRouteSafetyReviewerTest {
     @Test
-    public void currentGraphRouteIsFlaggedForInsufficientClearance() throws Exception {
+    public void primaryNorthCorridorRouteIsCalculatedWithoutCrossingAnObstacle() throws Exception {
         MapData map = loadNb2fMap();
         Route route = new AStarPathFinder().findRoute(map, "elevator_w", "water");
         RouteSafetyReview review = new Nb2fRouteSafetyReviewer().review(route);
 
-        assertEquals(92.507, route.getTotalDistance(), 0.001);
-        assertEquals("東側樓梯", review.getNearestObstacle());
-        assertTrue(review.getMinimumClearanceMeters() < Nb2fRouteSafetyReviewer.PRELIMINARY_CLEARANCE_METERS);
+        assertEquals(90.954, route.getTotalDistance(), 0.001);
+        assertEquals("north_corridor_w", route.getNodes().get(1).getId());
+        assertEquals("north_corridor_mid", route.getNodes().get(2).getId());
+        assertEquals("north_corridor_e", route.getNodes().get(3).getId());
+        assertTrue("route must not cross a measured wall, pillar, or stair", review.getMinimumClearanceMeters() > 0.0);
+        assertEquals("東側牆面", review.getNearestObstacle());
+        assertFalse(review.meetsPreliminaryClearance(Nb2fRouteSafetyReviewer.PRELIMINARY_CLEARANCE_METERS));
+    }
+
+    @Test
+    public void primaryRouteIsShorterThanTheRetainedLegacyFallback() throws Exception {
+        MapData map = loadNb2fMap();
+        Route primary = new AStarPathFinder().findRoute(map, "elevator_w", "water");
+        double retainedLegacyDistance = 92.507;
+
+        assertTrue(primary.getTotalDistance() < retainedLegacyDistance);
+        assertEquals(1.553, retainedLegacyDistance - primary.getTotalDistance(), 0.001);
     }
 
     @Test

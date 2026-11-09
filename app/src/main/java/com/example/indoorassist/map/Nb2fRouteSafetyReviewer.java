@@ -20,6 +20,7 @@ public class Nb2fRouteSafetyReviewer {
             obstacle("P7", 66.2, 3.0, 0.9, 0.7),
             obstacle("P8", 76.9, 3.0, 1.09, 0.7),
             obstacle("P9", 83.69, 3.0, 1.09, 0.7),
+            obstacle("北側主牆", 0.0, 0.0, 90.5, 0.0),
             obstacle("西側樓梯", 12.66, 4.5, 13.0, 2.5),
             obstacle("東側樓梯", 71.2, 4.3, 13.0, 2.5),
             obstacle("東側牆面", 91.1, 2.0, 0.0, 1.1)

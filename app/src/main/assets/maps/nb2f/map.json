@@ -8,8 +8,19 @@
   "coordinateSystem": {
     "origin": "northwest_main_wall; +x east, +y south"
   },
+  "navigation": {
+    "defaultStartNodeId": "elevator_w",
+    "defaultDestinationNodeId": "water",
+    "primaryRoute": "north_pillar_corridor",
+    "fallbackRoute": "south_corridor_legacy",
+    "fieldSafetyStatus": "PENDING_ON_SITE_VALIDATION",
+    "note": "北側主牆與柱列之間的通道已由專題現場確認為可通行；牆面與柱子本體仍為障礙物。"
+  },
   "nodes": [
     {"id": "elevator_w", "name": "西側電梯口", "x": 0.0, "y": 1.7, "type": "elevator"},
+    {"id": "north_corridor_w", "name": "北側柱列通道（西）", "x": 1.5, "y": 1.7, "type": "path"},
+    {"id": "north_corridor_mid", "name": "北側柱列通道（中）", "x": 67.4, "y": 1.7, "type": "path"},
+    {"id": "north_corridor_e", "name": "北側柱列通道（東）", "x": 89.4, "y": 1.7, "type": "path"},
     {"id": "corridor_w", "name": "西側走廊", "x": 1.5, "y": 4.2, "type": "path"},
     {"id": "stairs_w", "name": "西側樓梯旁", "x": 12.66, "y": 4.2, "type": "stairs"},
     {"id": "corridor_mid", "name": "中央走廊", "x": 35.75, "y": 4.2, "type": "path"},
@@ -21,6 +32,10 @@
     {"id": "women_wc", "name": "女廁入口", "x": 91.835, "y": 2.0, "type": "restroom"}
   ],
   "edges": [
+    {"from": "elevator_w", "to": "north_corridor_w", "distance": 1.5, "bidirectional": true},
+    {"from": "north_corridor_w", "to": "north_corridor_mid", "distance": 65.9, "bidirectional": true},
+    {"from": "north_corridor_mid", "to": "north_corridor_e", "distance": 22.0, "bidirectional": true},
+    {"from": "north_corridor_e", "to": "water", "distance": 1.554, "bidirectional": true},
     {"from": "elevator_w", "to": "corridor_w", "distance": 2.915, "bidirectional": true},
     {"from": "corridor_w", "to": "stairs_w", "distance": 11.16, "bidirectional": true},
     {"from": "stairs_w", "to": "corridor_mid", "distance": 23.09, "bidirectional": true},
