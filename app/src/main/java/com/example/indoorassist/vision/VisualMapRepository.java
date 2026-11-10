@@ -86,6 +86,26 @@ public class VisualMapRepository {
         return true;
     }
 
+    /** Explicitly upgrades captures for one station after its reference coordinates are measured. */
+    public synchronized int verifyStationSamples(String sessionId, String stationId, String referencePointId,
+            double mapX, double mapY, double mapHeading) throws IOException, JSONException {
+        List<VisualMapSample> samples = loadSamples(sessionId);
+        int updated = 0;
+        List<VisualMapSample> replacement = new ArrayList<>();
+        for (VisualMapSample sample : samples) {
+            if (stationId.equals(sample.getStationId())) {
+                replacement.add(sample.withVerifiedReference(referencePointId, mapX, mapY, mapHeading));
+                updated++;
+            } else {
+                replacement.add(sample);
+            }
+        }
+        if (updated > 0) {
+            writeMetadata(sessionId, replacement);
+        }
+        return updated;
+    }
+
     public boolean isLikelyDuplicate(VisualMapSample candidate, List<VisualMapSample> samples) {
         for (VisualMapSample existing : samples) {
             if (!candidate.getStationId().equals(existing.getStationId())) {
@@ -108,19 +128,31 @@ public class VisualMapRepository {
     /** Reports eight relative ARCore-heading sectors; they are not global map headings. */
     public StationCoverage getStationCoverage(String stationId, List<VisualMapSample> samples) {
         Set<Integer> sectors = new HashSet<>();
+        int storedSamples = 0;
+        int trackingSamples = 0;
+        int measuredSamples = 0;
+        int qualityPassSamples = 0;
         int usableSamples = 0;
         boolean verified = false;
         for (VisualMapSample sample : samples) {
             if (!stationId.equals(sample.getStationId())) {
                 continue;
             }
+            storedSamples++;
             verified |= VisualMapSample.STATION_VERIFIED.equals(sample.getStationMeasurementStatus());
+            if (VisualMapSample.TRACKING.equals(sample.getTrackingState())) trackingSamples++;
+            if (sample.isCoordinateVerified()
+                    && VisualMapSample.STATION_VERIFIED.equals(sample.getStationMeasurementStatus())) {
+                measuredSamples++;
+            }
+            if (VisualMapSample.QUALITY_PASS.equals(sample.getImageQuality())) qualityPassSamples++;
             if (sample.isValidForLocalization()) {
                 usableSamples++;
                 sectors.add(headingSector(sample.getArHeading()));
             }
         }
-        return new StationCoverage(stationId, usableSamples, sectors.size(), verified);
+        return new StationCoverage(stationId, storedSamples, trackingSamples, measuredSamples,
+                qualityPassSamples, usableSamples, sectors.size(), verified);
     }
 
     public synchronized File exportSession(String sessionId) throws IOException {
@@ -226,18 +258,31 @@ public class VisualMapRepository {
 
     public static class StationCoverage {
         private final String stationId;
+        private final int storedSampleCount;
+        private final int trackingSampleCount;
+        private final int measuredSampleCount;
+        private final int qualityPassSampleCount;
         private final int usableSampleCount;
         private final int coveredDirectionCount;
         private final boolean measuredStation;
 
-        StationCoverage(String stationId, int usableSampleCount, int coveredDirectionCount,
-                boolean measuredStation) {
+        StationCoverage(String stationId, int storedSampleCount, int trackingSampleCount,
+                int measuredSampleCount, int qualityPassSampleCount, int usableSampleCount,
+                int coveredDirectionCount, boolean measuredStation) {
             this.stationId = stationId;
+            this.storedSampleCount = storedSampleCount;
+            this.trackingSampleCount = trackingSampleCount;
+            this.measuredSampleCount = measuredSampleCount;
+            this.qualityPassSampleCount = qualityPassSampleCount;
             this.usableSampleCount = usableSampleCount;
             this.coveredDirectionCount = coveredDirectionCount;
             this.measuredStation = measuredStation;
         }
 
+        public int getStoredSampleCount() { return storedSampleCount; }
+        public int getTrackingSampleCount() { return trackingSampleCount; }
+        public int getMeasuredSampleCount() { return measuredSampleCount; }
+        public int getQualityPassSampleCount() { return qualityPassSampleCount; }
         public int getUsableSampleCount() { return usableSampleCount; }
         public int getCoveredDirectionCount() { return coveredDirectionCount; }
 
@@ -247,6 +292,10 @@ public class VisualMapRepository {
 
         JSONObject toJson() throws JSONException {
             return new JSONObject().put("station_id", stationId)
+                    .put("stored_sample_count", storedSampleCount)
+                    .put("tracking_sample_count", trackingSampleCount)
+                    .put("measured_sample_count", measuredSampleCount)
+                    .put("quality_pass_sample_count", qualityPassSampleCount)
                     .put("usable_sample_count", usableSampleCount)
                     .put("relative_direction_coverage", coveredDirectionCount)
                     .put("target_direction_count", 8)

@@ -59,6 +59,25 @@ public class VisualMapRepositoryTest {
         assertFalse(coverage.isComplete());
     }
 
+    @Test
+    public void explicitStationVerificationUpgradesOnlyAfterTheUserConfirmsMeasurement() throws Exception {
+        File root = Files.createTempDirectory("visual-map-verify-test").toFile();
+        VisualMapRepository repository = new VisualMapRepository(root);
+        VisualMapSample unverified = createSample(false, VisualMapSample.QUALITY_PASS);
+        repository.saveSample(unverified, new byte[]{4, 5, 6});
+
+        assertFalse(repository.loadSamples(unverified.getSessionId()).get(0).isValidForLocalization());
+        assertEquals(1, repository.verifyStationSamples(unverified.getSessionId(), "elevator_w",
+                "elevator_w", 10.0, 20.0, 30.0));
+
+        VisualMapSample verified = repository.loadSamples(unverified.getSessionId()).get(0);
+        assertTrue(verified.isCoordinateVerified());
+        assertTrue(verified.isValidForLocalization());
+        assertEquals(10.0, verified.getMapX(), 0.001);
+        assertEquals(20.0, verified.getMapY(), 0.001);
+        assertEquals(30.0, verified.getMapHeading(), 0.001);
+    }
+
     private VisualMapSample createSample(boolean verified, String quality) {
         return new VisualMapSample("sample-1", "images/sample-1.jpg", 1000L, "NB2F", "elevator_w",
                 1.0, 2.0, 90.0, 3f, 4f, 5f, 0f, 0f, 0f, 1f, 45f,

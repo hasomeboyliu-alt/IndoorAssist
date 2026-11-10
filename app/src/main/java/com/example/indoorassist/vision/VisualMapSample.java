@@ -111,6 +111,12 @@ public class VisualMapSample {
     public String getStationId() { return stationId; }
     public String getStationMeasurementStatus() { return stationMeasurementStatus; }
     public String getSessionId() { return sessionId; }
+    public String getTrackingState() { return trackingState; }
+    public boolean isCoordinateVerified() { return coordinateVerified; }
+    public String getImageQuality() { return imageQuality; }
+    public double getMapX() { return mapX; }
+    public double getMapY() { return mapY; }
+    public double getMapHeading() { return mapHeading; }
     public float getArX() { return arX; }
     public float getArY() { return arY; }
     public float getArZ() { return arZ; }
@@ -130,6 +136,17 @@ public class VisualMapSample {
                 && Double.isFinite(mapY) && Double.isFinite(mapHeading) && Float.isFinite(arX)
                 && Float.isFinite(arY) && Float.isFinite(arZ) && imageWidth > 0 && imageHeight > 0
                 && nonEmpty(trackingState) && nonEmpty(imageQuality);
+    }
+
+    /** Creates updated metadata after an explicit field measurement; image and AR pose stay unchanged. */
+    public VisualMapSample withVerifiedReference(String referencePointId, double mapX, double mapY,
+            double mapHeading) {
+        return new VisualMapSample(sampleId, imagePath, timestamp, floorId, referencePointId, stationId,
+                STATION_VERIFIED, mapX, mapY, mapHeading, arX, arY, arZ, arQx, arQy, arQz, arQw,
+                arHeading, trackingState, true, sessionId, imageWidth, imageHeight, averageLuma,
+                imageQuality, sharpness, imageOrientationDegrees, focalLengthX, focalLengthY,
+                principalPointX, principalPointY, calibrationStatus, "FIELD_MEASUREMENT",
+                calibrationErrorMeters, imageHash);
     }
 
     public JSONObject toJson() throws JSONException {

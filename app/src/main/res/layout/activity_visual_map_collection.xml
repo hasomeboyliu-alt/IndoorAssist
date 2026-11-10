@@ -117,6 +117,13 @@
                 android:layout_height="wrap_content"
                 android:text="@string/visual_coordinate_verified" />
 
+            <Button
+                android:id="@+id/button_visual_verify_station"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/visual_station_verify_existing"
+                android:textAllCaps="false" />
+
             <TextView
                 android:id="@+id/text_visual_station_coverage"
                 android:layout_width="match_parent"

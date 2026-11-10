@@ -6,6 +6,8 @@ import android.media.Image;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Display;
 import android.view.Surface;
 import android.view.View;
@@ -117,6 +119,8 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         stationCoverageText = findViewById(R.id.text_visual_station_coverage);
         sampleContainer = findViewById(R.id.container_visual_samples);
         findViewById(R.id.button_visual_capture).setOnClickListener(view -> requestCapture());
+        findViewById(R.id.button_visual_verify_station).setOnClickListener(
+                view -> verifyExistingStationSamples());
         findViewById(R.id.button_visual_delete).setOnClickListener(view -> deleteSelectedSample());
         findViewById(R.id.button_visual_export).setOnClickListener(view -> exportSession());
         findViewById(R.id.button_visual_back).setOnClickListener(view -> finish());
@@ -128,10 +132,18 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
                 referenceIdInput.setText(node.getId());
                 mapXInput.setText(String.valueOf(node.getX()));
                 mapYInput.setText(String.valueOf(node.getY()));
+                mapHeadingInput.setText("");
                 coordinateVerifiedCheck.setChecked(false);
                 captureStatusText.setText(R.string.visual_coordinate_unverified);
                 refreshStationCoverage();
             }
+        });
+        stationIdInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                refreshStationCoverage();
+            }
+            @Override public void afterTextChanged(Editable value) { }
         });
     }
 
@@ -250,21 +262,56 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
 
     private void requestCapture() {
         try {
-            String stationId = stationIdInput.getText().toString().trim();
-            String referenceId = referenceIdInput.getText().toString().trim();
-            double mapX = Double.parseDouble(mapXInput.getText().toString().trim());
-            double mapY = Double.parseDouble(mapYInput.getText().toString().trim());
-            double mapHeading = Double.parseDouble(mapHeadingInput.getText().toString().trim());
-            if (stationId.isEmpty() || referenceId.isEmpty() || !Double.isFinite(mapX) || !Double.isFinite(mapY)
-                    || !Double.isFinite(mapHeading)) {
-                throw new NumberFormatException();
-            }
-            pendingCapture = new CaptureRequest(stationId, referenceId, mapX, mapY, mapHeading,
-                    coordinateVerifiedCheck.isChecked());
+            pendingCapture = readCaptureRequest();
             captureStatusText.setText(R.string.visual_capture_waiting_for_frame);
         } catch (NumberFormatException exception) {
             captureStatusText.setText(R.string.visual_reference_input_invalid);
         }
+    }
+
+    private CaptureRequest readCaptureRequest() {
+        String stationId = stationIdInput.getText().toString().trim();
+        String referenceId = referenceIdInput.getText().toString().trim();
+        double mapX = Double.parseDouble(mapXInput.getText().toString().trim());
+        double mapY = Double.parseDouble(mapYInput.getText().toString().trim());
+        double mapHeading = Double.parseDouble(mapHeadingInput.getText().toString().trim());
+        if (stationId.isEmpty() || referenceId.isEmpty() || !Double.isFinite(mapX) || !Double.isFinite(mapY)
+                || !Double.isFinite(mapHeading)) {
+            throw new NumberFormatException();
+        }
+        return new CaptureRequest(stationId, referenceId, mapX, mapY, mapHeading,
+                coordinateVerifiedCheck.isChecked());
+    }
+
+    private void verifyExistingStationSamples() {
+        if (!coordinateVerifiedCheck.isChecked()) {
+            captureStatusText.setText(R.string.visual_station_verify_requires_checkbox);
+            return;
+        }
+        final CaptureRequest request;
+        try {
+            request = readCaptureRequest();
+        } catch (NumberFormatException exception) {
+            captureStatusText.setText(R.string.visual_reference_input_invalid);
+            return;
+        }
+        diskExecutor.execute(() -> {
+            try {
+                int updated = repository.verifyStationSamples(sessionId, request.stationId,
+                        request.referenceId, request.mapX, request.mapY, request.mapHeading);
+                List<VisualMapSample> loaded = repository.loadSamples(sessionId);
+                runOnUiThread(() -> {
+                    samples.clear();
+                    samples.addAll(loaded);
+                    refreshSampleList();
+                    refreshStationCoverage();
+                    captureStatusText.setText(getString(R.string.visual_station_verified_existing, updated));
+                });
+            } catch (Exception exception) {
+                runOnUiThread(() -> captureStatusText.setText(getString(R.string.visual_capture_failed,
+                        exception.getClass().getSimpleName())));
+            }
+        });
     }
 
     @Override
@@ -413,8 +460,7 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         for (VisualMapSample sample : samples) {
             TextView row = new TextView(this);
             row.setText(getString(R.string.visual_sample_item, sample.getReferencePointId(),
-                    sample.isValidForLocalization() ? getString(R.string.visual_sample_usable)
-                            : getString(R.string.visual_sample_pending)));
+                    sample.getStationId(), describeSampleStatus(sample)));
             row.setTextColor(getColor(R.color.indoor_text_primary));
             row.setPadding(12, 16, 12, 16);
             row.setClickable(true);
@@ -445,10 +491,38 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
         }
         VisualMapRepository.StationCoverage coverage = repository.getStationCoverage(stationId, samples);
         stationCoverageText.setText(getString(R.string.visual_station_coverage,
-                coverage.getCoveredDirectionCount()));
+                coverage.getCoveredDirectionCount(), coverage.getStoredSampleCount(),
+                coverage.getUsableSampleCount(), describeCoverageGap(coverage)));
         if (coverage.isComplete()) {
             captureStatusText.setText(R.string.visual_station_complete);
         }
+    }
+
+    private String describeSampleStatus(VisualMapSample sample) {
+        if (sample.isValidForLocalization()) return getString(R.string.visual_sample_usable);
+        if (!sample.isCoordinateVerified()
+                || !VisualMapSample.STATION_VERIFIED.equals(sample.getStationMeasurementStatus())) {
+            return getString(R.string.visual_sample_pending_coordinate);
+        }
+        if (!VisualMapSample.QUALITY_PASS.equals(sample.getImageQuality())) {
+            return getString(R.string.visual_sample_pending_quality, sample.getImageQuality());
+        }
+        if (!VisualMapSample.TRACKING.equals(sample.getTrackingState())) {
+            return getString(R.string.visual_sample_pending_tracking, sample.getTrackingState());
+        }
+        return getString(R.string.visual_sample_pending);
+    }
+
+    private String describeCoverageGap(VisualMapRepository.StationCoverage coverage) {
+        if (coverage.getStoredSampleCount() == 0) return getString(R.string.visual_coverage_missing_samples);
+        if (coverage.getMeasuredSampleCount() == 0) return getString(R.string.visual_coverage_missing_measurement);
+        if (coverage.getQualityPassSampleCount() == 0) return getString(R.string.visual_coverage_missing_quality);
+        if (coverage.getUsableSampleCount() == 0) return getString(R.string.visual_coverage_missing_tracking);
+        if (coverage.getCoveredDirectionCount() < 8) {
+            return getString(R.string.visual_coverage_missing_directions,
+                    8 - coverage.getCoveredDirectionCount());
+        }
+        return getString(R.string.visual_coverage_ready);
     }
 
     private int displayRotationDegrees() {
