@@ -14,7 +14,7 @@
     "primaryRoute": "north_pillar_corridor",
     "fallbackRoute": "south_corridor_legacy",
     "fieldSafetyStatus": "PENDING_ON_SITE_VALIDATION",
-    "note": "北側主牆與柱列之間的通道已由專題現場確認為可通行；牆面與柱子本體仍為障礙物。"
+    "note": "北側主牆與柱列之間的通道已由專題現場確認為可通行；牆面與柱子本體仍為障礙物。樓梯下方候選通道約有 1.8m 淨高但缺少完整邊界、淨寬與出入口量測，未加入正式 A*。已知穿越 P9、東側牆或北側封閉牆段的歷史 edge 保留供稽核，但 accessible=false。"
   },
   "nodes": [
     {"id": "elevator_w", "name": "西側電梯口", "x": 0.0, "y": 1.7, "type": "elevator"},
@@ -41,9 +41,9 @@
     {"from": "stairs_w", "to": "corridor_mid", "distance": 23.09, "bidirectional": true},
     {"from": "corridor_mid", "to": "exit_mid", "distance": 31.65, "bidirectional": true},
     {"from": "exit_mid", "to": "corridor_e", "distance": 16.3, "bidirectional": true},
-    {"from": "corridor_e", "to": "elevator_e", "distance": 4.2, "bidirectional": true},
+    {"from": "corridor_e", "to": "elevator_e", "distance": 4.2, "type": "legacy_blocked_crosses_p9", "accessible": false, "bidirectional": true},
     {"from": "corridor_e", "to": "water", "distance": 7.392, "bidirectional": true},
-    {"from": "water", "to": "women_wc", "distance": 1.035, "bidirectional": true},
-    {"from": "elevator_e", "to": "men_wc", "distance": 5.465, "bidirectional": true}
+    {"from": "water", "to": "women_wc", "distance": 1.035, "type": "legacy_blocked_crosses_east_wall", "accessible": false, "bidirectional": true},
+    {"from": "elevator_e", "to": "men_wc", "distance": 5.465, "type": "legacy_blocked_runs_on_north_wall", "accessible": false, "bidirectional": true}
   ]
 }

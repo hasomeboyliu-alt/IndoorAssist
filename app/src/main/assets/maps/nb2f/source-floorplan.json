@@ -8,9 +8,17 @@
     "lower_east_wall_x": 55.3,
     "door_width": 0.8,
     "door_offset_from_partition": 0.3,
+    "test_floor": "B2",
     "nav_point_offset_from_wall": 0.5,
     "classroom_door_coordinate_status": "UNVERIFIED",
-    "classroom_door_generation": "tools/generate_nb2f_floorplan.py"
+    "classroom_door_generation": "tools/generate_nb2f_floorplan.py",
+    "geometry_reference": {
+      "svg": "nb2f-floorplan.svg",
+      "viewBox": "-2 -5.5 97 22",
+      "unit": "m",
+      "coordinate_compatibility": "MATCHES_MAP_IMAGE_COORDINATE_MAPPER",
+      "status": "SVG geometry cross-checked 2026-11-11; access widths and doorway traversal remain UNVERIFIED"
+    }
   },
   "navigation": {
     "field_safety_status": "PENDING_ON_SITE_VALIDATION",
@@ -25,7 +33,18 @@
       }
     ],
     "primary_route": ["elevator_w", "north_corridor_w", "north_corridor_mid", "north_corridor_e", "water"],
-    "fallback_route": ["elevator_w", "corridor_w", "stairs_w", "corridor_mid", "exit_mid", "corridor_e", "water"]
+    "fallback_route": ["elevator_w", "corridor_w", "stairs_w", "corridor_mid", "exit_mid", "corridor_e", "water"],
+    "formal_network_exclusions": [
+      {"edge": "corridor_e:elevator_e", "status": "BLOCKED", "reason": "centerline intersects modeled pillar P9"},
+      {"edge": "water:women_wc", "status": "BLOCKED", "reason": "centerline intersects modeled east wall"},
+      {"edge": "elevator_e:men_wc", "status": "BLOCKED", "reason": "centerline runs through modeled north-wall segments"}
+    ],
+    "candidate_connections_requiring_field_measurement": [
+      {"from": "men_wc", "to": "north_corridor_e", "status": "UNVERIFIED", "reason": "needs verified doorway-side centerline, clear width, and turn space"},
+      {"from": "north_corridor_e", "to": "women_wc", "status": "UNVERIFIED", "reason": "needs verified accessible-side entrance and wall-opening geometry"},
+      {"id": "under_stair_w_candidate", "kind": "UNDER_STAIR_PASSAGE", "status": "UNVERIFIED", "source_zone": "stair_w", "walkable_x_range": [12.66, 16.83], "minimum_headroom_m_approx": 1.8, "reason": "field-confirmed traversable below stair; exact Y boundary, clear width, entrances and precise headroom are pending, so no formal waypoint or edge exists"},
+      {"id": "under_stair_e_candidate", "kind": "UNDER_STAIR_PASSAGE", "status": "UNVERIFIED", "source_zone": "stair_e", "walkable_x_range": [79.46, 84.2], "minimum_headroom_m_approx": 1.8, "reason": "field-confirmed traversable below stair; exact Y boundary, clear width, entrances and precise headroom are pending, so no formal waypoint or edge exists"}
+    ]
   },
   "floor": [
     [
@@ -211,7 +230,13 @@
       "x": 12.66,
       "y": 4.5,
       "w": 13,
-      "h": 2.5
+      "h": 2.5,
+      "label_x": 14.745,
+      "walkable_part": [12.66, 16.83],
+      "area_classification": "UNDER_STAIR_PASSAGE_CANDIDATE",
+      "minimum_headroom_m_approx": 1.8,
+      "navigation_status": "PARTIALLY_WALKABLE_UNVERIFIED",
+      "note": "Only the explicitly recorded flat part is geometrically retained; its field safety remains UNVERIFIED."
     },
     {
       "id": "stair_e",
@@ -220,7 +245,13 @@
       "x": 71.2,
       "y": 4.3,
       "w": 13,
-      "h": 2.5
+      "h": 2.5,
+      "label_x": 81.83,
+      "walkable_part": [79.46, 84.2],
+      "area_classification": "UNDER_STAIR_PASSAGE_CANDIDATE",
+      "minimum_headroom_m_approx": 1.8,
+      "navigation_status": "PARTIALLY_WALKABLE_UNVERIFIED",
+      "note": "Only the explicitly recorded flat part is geometrically retained; its field safety remains UNVERIFIED."
     },
     {
       "id": "ramp",
@@ -249,6 +280,32 @@
       "y": 2.05,
       "w": 0.44,
       "h": 0.47
+    },
+    {
+      "id": "block_w",
+      "name": "不可通行樓梯",
+      "kind": "blocked",
+      "kind_detail": "stair_out_of_scope",
+      "area_classification": "STAIR_FLIGHT",
+      "x": 16.83,
+      "y": 4.5,
+      "w": 8.83,
+      "h": 2.5,
+      "of": "stair_w",
+      "navigation_status": "BLOCKED"
+    },
+    {
+      "id": "block_e",
+      "name": "不可通行樓梯",
+      "kind": "blocked",
+      "kind_detail": "stair_out_of_scope",
+      "area_classification": "STAIR_FLIGHT",
+      "x": 71.2,
+      "y": 4.3,
+      "w": 8.26,
+      "h": 2.5,
+      "of": "stair_e",
+      "navigation_status": "BLOCKED"
     }
   ],
   "openings": [

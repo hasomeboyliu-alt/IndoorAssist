@@ -4,7 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 // Draws only generated, UNVERIFIED classroom-door data over the fixed base floor-plan PNG.
-// The map-to-pixel conversion comes from the SVG viewBox: -2 -5.5 97 22.
+// The map-to-pixel conversion comes from the complete route-preview base map viewBox: -2 -5.5 97 22.
 let arguments = CommandLine.arguments
 guard arguments.count == 4 else {
     fputs("Usage: render_nb2f_door_overlay.swift base.png source-floorplan.json output.png\n", stderr)

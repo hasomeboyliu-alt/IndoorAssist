@@ -17,7 +17,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        android:background="#D9111827"
+        android:background="@drawable/indoor_status_panel"
         android:orientation="vertical"
         android:padding="12dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -29,7 +29,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ar_status_ready"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/ar_overlay_text"
             android:textStyle="bold" />
 
         <TextView
@@ -37,21 +37,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#FFFFFF" />
+            android:textColor="@color/ar_overlay_text" />
 
         <TextView
             android:id="@+id/text_tracking_heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#FFFFFF" />
+            android:textColor="@color/ar_overlay_text" />
 
         <TextView
             android:id="@+id/text_tracking_failure"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#FFFFFF" />
+            android:textColor="@color/ar_overlay_text" />
     </LinearLayout>
 
     <Button

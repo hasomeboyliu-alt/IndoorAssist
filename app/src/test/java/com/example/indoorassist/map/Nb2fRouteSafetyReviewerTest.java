@@ -50,6 +50,26 @@ public class Nb2fRouteSafetyReviewerTest {
         assertFalse(review.meetsPreliminaryClearance(Nb2fRouteSafetyReviewer.PRELIMINARY_CLEARANCE_METERS));
     }
 
+    @Test
+    public void svgDerivedQColumnsAreReviewedAsObstacles() {
+        MapNode north = new MapNode("north", "north", 24.85, 8.0, 2, "path");
+        MapNode south = new MapNode("south", "south", 24.85, 10.0, 2, "path");
+        RouteSafetyReview review = new Nb2fRouteSafetyReviewer().reviewDirectCandidate(north, south);
+
+        assertEquals(0.0, review.getMinimumClearanceMeters(), 0.0);
+        assertEquals("Q3", review.getNearestObstacle());
+    }
+
+    @Test
+    public void knownEastElevatorOpeningIsNotModeledAsSolidNorthWall() {
+        MapNode opening = new MapNode("opening", "opening", 83.685, 0.0, 2, "path");
+        MapNode corridorSide = new MapNode("corridor", "corridor", 83.685, 1.7, 2, "path");
+        RouteSafetyReview review = new Nb2fRouteSafetyReviewer().reviewDirectCandidate(opening, corridorSide);
+
+        assertTrue("The SVG opening must not be treated as continuous north wall",
+                review.getMinimumClearanceMeters() > 0.0);
+    }
+
     private MapData loadNb2fMap() throws Exception {
         Path assets = Paths.get("src/main/assets/maps/nb2f");
         MapParser parser = new MapParser();

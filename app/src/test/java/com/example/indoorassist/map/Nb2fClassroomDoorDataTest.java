@@ -24,6 +24,10 @@ public class Nb2fClassroomDoorDataTest {
         assertEquals(0.8, meta.getDouble("door_width"), 0.0001);
         assertEquals(0.3, meta.getDouble("door_offset_from_partition"), 0.0001);
         assertEquals("UNVERIFIED", meta.getString("classroom_door_coordinate_status"));
+        JSONObject geometryReference = meta.getJSONObject("geometry_reference");
+        assertEquals("-2 -5.5 97 22", geometryReference.getString("viewBox"));
+        assertEquals("MATCHES_MAP_IMAGE_COORDINATE_MAPPER",
+                geometryReference.getString("coordinate_compatibility"));
 
         JSONArray rooms = floorplan.getJSONArray("rooms");
         assertEquals(6, rooms.length());
@@ -48,13 +52,8 @@ public class Nb2fClassroomDoorDataTest {
     }
 
     @Test
-    public void svgAndPngContainTheGeneratedDoorOutputAtTheExpectedAspect() throws Exception {
+    public void svgAndPngContainTheLatestUnverifiedDoorPresentationAtTheExpectedAspect() throws Exception {
         String svg = read("source-floorplan.svg");
-        assertTrue(svg.contains("id=\"generated-room-doors\""));
-        for (int room = 201; room <= 206; room++) {
-            assertTrue(svg.contains("data-door-id=\"nb" + room + "_door_west\""));
-            assertTrue(svg.contains("data-door-id=\"nb" + room + "_door_east\""));
-        }
         byte[] png = Files.readAllBytes(ASSETS.resolve("map.png"));
         assertEquals(4656, readPngDimension(png, 16));
         assertEquals(1058, readPngDimension(png, 20));

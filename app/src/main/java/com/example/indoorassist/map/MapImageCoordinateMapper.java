@@ -2,7 +2,7 @@ package com.example.indoorassist.map;
 
 /**
  * Converts NB 2F metre coordinates to the supplied floor-plan image pixels.
- * The bounds come directly from source-floorplan.svg viewBox="-2 -5.5 97 22".
+ * The bounds come directly from the complete route-preview base map viewBox="-2 -5.5 97 22".
  */
 public final class MapImageCoordinateMapper {
     private final double minX;

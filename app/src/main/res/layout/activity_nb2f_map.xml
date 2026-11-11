@@ -19,8 +19,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="@string/nb2f_map_warning"
-        android:textColor="@color/indoor_text_primary"
-        android:textSize="13sp" />
+        android:textColor="@color/indoor_text_secondary"
+        android:textSize="16sp" />
 
     <com.example.indoorassist.map.Nb2fMapView
         android:id="@+id/nb2f_map_view"
@@ -28,12 +28,13 @@
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:background="#FFFFFF" />
+        android:background="@color/indoor_surface" />
 
     <Button
         android:id="@+id/button_nb2f_reset_view"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_gravity="end"
         android:text="@string/nb2f_reset_view"
         android:textAllCaps="false" />
@@ -41,10 +42,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
@@ -62,7 +63,8 @@
         </LinearLayout>
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
+            android:layout_marginTop="8dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
@@ -84,6 +86,7 @@
         android:id="@+id/button_nb2f_show_route"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:text="@string/nb2f_show_route"
         android:textAllCaps="false" />
 

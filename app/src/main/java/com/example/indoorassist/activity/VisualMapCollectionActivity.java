@@ -162,8 +162,8 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
             MapResourcePackage resourcePackage = new MapRepository().loadFromAssets(this, "nb2f");
             MapData map = resourcePackage.getMapData();
             ArrayAdapter<MapNode> adapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_item, map.getNodes());
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    R.layout.item_visual_spinner, map.getNodes());
+            adapter.setDropDownViewResource(R.layout.item_visual_spinner_dropdown);
             referenceSpinner.setAdapter(adapter);
         } catch (Exception exception) {
             captureStatusText.setText(R.string.nb2f_map_load_failed);
@@ -463,9 +463,11 @@ public class VisualMapCollectionActivity extends AppCompatActivity implements AR
                     sample.getStationId(), describeSampleStatus(sample)));
             row.setTextColor(getColor(R.color.indoor_text_primary));
             row.setPadding(12, 16, 12, 16);
+            row.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
             row.setClickable(true);
             row.setFocusable(true);
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            row.setBackgroundResource(R.drawable.indoor_input_background);
+            row.setContentDescription(row.getText());
             row.setOnClickListener(view -> {
                 selectedSampleId = sample.getSampleId();
                 captureStatusText.setText(getString(R.string.visual_sample_selected,

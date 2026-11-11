@@ -3,8 +3,15 @@
         <item name="colorPrimary">@color/indoor_primary</item>
         <item name="colorPrimaryDark">@color/indoor_primary_dark</item>
         <item name="colorAccent">@color/indoor_accent</item>
+        <item name="colorSurface">@color/indoor_surface</item>
+        <item name="colorOnSurface">@color/indoor_text_primary</item>
+        <item name="colorOnPrimary">@color/indoor_text_on_primary</item>
+        <item name="colorOutline">@color/indoor_outline</item>
+        <item name="colorError">@color/indoor_error</item>
+        <item name="android:windowBackground">@color/indoor_background</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:statusBarColor">@color/indoor_background</item>
         <item name="android:navigationBarColor">@color/indoor_background</item>
     </style>
 

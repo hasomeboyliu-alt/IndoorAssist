@@ -122,6 +122,17 @@
     <string name="visual_map_collection_title">NB 2F 視覺地圖採集</string>
     <string name="visual_map_collection_warning">此頁只採集影像與 ARCore 本機姿態，不會定位使用者。TRACKING 只表示 ARCore 可追蹤；未量測座標的影像仍會保存，但會標示為待驗證。</string>
     <string name="visual_reference_node">NB 2F 參考位置（可選後手動修正）</string>
+    <string name="visual_station_section">站點與參考座標</string>
+    <string name="visual_coordinate_section">現地量測座標</string>
+    <string name="visual_progress_section">採集進度</string>
+    <string name="visual_camera_preview_description">ARCore 相機預覽；畫面上方顯示目前追蹤狀態</string>
+    <string name="visual_tracking_description">ARCore Tracking State</string>
+    <string name="visual_reference_selector_description">選擇 NB 2F 參考節點</string>
+    <string name="visual_station_id_label">採集站點 ID（例如 P01）</string>
+    <string name="visual_reference_id_label">Reference ID（對應地圖節點）</string>
+    <string name="visual_map_x_label">X 座標（公尺）</string>
+    <string name="visual_map_y_label">Y 座標（公尺）</string>
+    <string name="visual_map_heading_label">朝向 Heading（度）</string>
     <string name="visual_reference_id">參考點 ID</string>
     <string name="visual_station_id">採集站點 ID（例如 P01）</string>
     <string name="visual_map_x">Map X (m)</string>

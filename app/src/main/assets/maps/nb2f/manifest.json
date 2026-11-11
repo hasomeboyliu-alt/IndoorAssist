@@ -2,7 +2,7 @@
   "packageId": "nb2f",
   "name": "NB 二樓",
   "floor": 2,
-  "version": "1.1",
+  "version": "1.2",
   "mapFile": "map.json",
   "mapImage": "map.png"
 }

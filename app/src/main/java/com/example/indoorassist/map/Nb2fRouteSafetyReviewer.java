@@ -20,9 +20,20 @@ public class Nb2fRouteSafetyReviewer {
             obstacle("P7", 66.2, 3.0, 0.9, 0.7),
             obstacle("P8", 76.9, 3.0, 1.09, 0.7),
             obstacle("P9", 83.69, 3.0, 1.09, 0.7),
-            obstacle("北側主牆", 0.0, 0.0, 90.5, 0.0),
-            obstacle("西側樓梯", 12.66, 4.5, 13.0, 2.5),
-            obstacle("東側樓梯", 71.2, 4.3, 13.0, 2.5),
+            obstacle("Q3", 24.4, 9.05, 0.9, 0.7),
+            obstacle("Q4", 34.55, 9.05, 0.9, 0.7),
+            obstacle("Q5", 45.1, 9.05, 0.9, 0.7),
+            // The SVG/source JSON explicitly identify openings. Keep closed wall spans only;
+            // an opening is not automatically a safety-approved navigation connection.
+            obstacle("北側主牆", 0.0, 0.0, 0.5, 0.0),
+            obstacle("北側主牆", 2.8, 0.0, 63.85, 0.0),
+            obstacle("北側主牆", 68.15, 0.0, 14.99, 0.0),
+            obstacle("北側主牆", 84.22, 0.0, 4.08, 0.0),
+            obstacle("北側主牆", 90.0, 0.0, 0.5, 0.0),
+            // source-floorplan.json block_w/block_e. Do not block the recorded
+            // walkable_part of stair_w/stair_e merely because it shares a stair zone.
+            obstacle("block_w 不可通行樓梯", 16.83, 4.5, 8.83, 2.5),
+            obstacle("block_e 不可通行樓梯", 71.2, 4.3, 8.26, 2.5),
             obstacle("東側牆面", 91.1, 2.0, 0.0, 1.1)
     );
 

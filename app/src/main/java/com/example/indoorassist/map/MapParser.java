@@ -75,6 +75,8 @@ public class MapParser {
                     edgeObject.getString("from"),
                     edgeObject.getString("to"),
                     edgeObject.getDouble("distance"),
+                    edgeObject.optString("type", "path"),
+                    edgeObject.optBoolean("accessible", true),
                     edgeObject.getBoolean("bidirectional")
             ));
         }

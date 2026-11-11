@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <FrameLayout android:layout_width="match_parent" android:layout_height="260dp">
         <android.opengl.GLSurfaceView android:id="@+id/landmark_teaching_surface" android:layout_width="match_parent" android:layout_height="match_parent" />
-        <TextView android:id="@+id/text_landmark_teaching_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="12dp" android:background="#D9111827" android:padding="10dp" android:textColor="#FFFFFF" />
+        <TextView android:id="@+id/text_landmark_teaching_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="12dp" android:background="@drawable/indoor_status_panel" android:padding="10dp" android:textColor="@color/ar_overlay_text" />
     </FrameLayout>
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
         <EditText android:id="@+id/input_landmark_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/landmark_name" android:inputType="text" />
