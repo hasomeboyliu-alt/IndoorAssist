@@ -1,0 +1,271 @@
+{
+  "map_id": "nb-b2",
+  "coordinate_system": "與 destinations-confirmed.json 相同：公尺，原點北牆與西牆交角，x 向東、y 向南；yaw 0 = 北（-y），順時針",
+  "count": 24,
+  "landmarks": [
+    {
+      "landmark_id": "P001",
+      "x": 45.8,
+      "y": 10.2,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "國際會議廳入口（樓梯）",
+      "nearest_destination_m": 5.28,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P002",
+      "x": 64.4,
+      "y": 12.0,
+      "position_verified": false,
+      "status": "needs_fix",
+      "issue": "在平面圖範圍外（該處南牆 y≈8.6，這點 y=12.0）",
+      "nearest_destination": "東側樓梯入口",
+      "nearest_destination_m": 9.05,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P003",
+      "x": 61.7,
+      "y": 5.5,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB206 前門（東側）",
+      "nearest_destination_m": 6.56,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P004",
+      "x": 77.4,
+      "y": -0.5,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側電梯",
+      "nearest_destination_m": 6.36,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P005",
+      "x": 87.1,
+      "y": 3.1,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "男廁",
+      "nearest_destination_m": 3.31,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P006",
+      "x": 87.3,
+      "y": 0.3,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "男廁",
+      "nearest_destination_m": 1.86,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P007",
+      "x": 40.15,
+      "y": 11.1,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "國際會議廳入口（樓梯）",
+      "nearest_destination_m": 0.52,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P008",
+      "x": 30.0,
+      "y": 11.1,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "斜坡入口",
+      "nearest_destination_m": 4.78,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P009",
+      "x": 77.4,
+      "y": 7.4,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側樓梯入口",
+      "nearest_destination_m": 6.96,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P010",
+      "x": 81.5,
+      "y": 8.3,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側電梯",
+      "nearest_destination_m": 8.1,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P011",
+      "x": 90.4,
+      "y": 1.6,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "殘障廁所",
+      "nearest_destination_m": 0.88,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P012",
+      "x": 67.7,
+      "y": 5.7,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側樓梯入口",
+      "nearest_destination_m": 3.01,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P013",
+      "x": 65.7,
+      "y": 5.6,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側樓梯入口",
+      "nearest_destination_m": 5.0,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P014",
+      "x": 56.9,
+      "y": 5.2,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB206 後門（西側）",
+      "nearest_destination_m": 4.7,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P015",
+      "x": 55.1,
+      "y": 5.5,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB205 前門（東側）",
+      "nearest_destination_m": 5.01,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P016",
+      "x": 46.5,
+      "y": 5.9,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB205 後門（西側）",
+      "nearest_destination_m": 5.41,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P017",
+      "x": 45.4,
+      "y": 1.5,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB204 前門（東側）",
+      "nearest_destination_m": 1.14,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P018",
+      "x": 61.5,
+      "y": 4.6,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB206 前門（東側）",
+      "nearest_destination_m": 6.05,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P019",
+      "x": 70.1,
+      "y": 5.5,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側樓梯入口",
+      "nearest_destination_m": 0.6,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P020",
+      "x": 78.4,
+      "y": 5.5,
+      "position_verified": false,
+      "status": "needs_fix",
+      "issue": "落在東側不可通行樓梯範圍內",
+      "nearest_destination": "東側電梯",
+      "nearest_destination_m": 7.28,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P021",
+      "x": 86.9,
+      "y": 6.7,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "男廁",
+      "nearest_destination_m": 6.6,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P022",
+      "x": 83.7,
+      "y": 2.1,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "東側電梯",
+      "nearest_destination_m": 1.6,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P023",
+      "x": 35.8,
+      "y": 2.0,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "NB204 後門（西側）",
+      "nearest_destination_m": 1.5,
+      "photo_count": 24
+    },
+    {
+      "landmark_id": "P024",
+      "x": 29.7,
+      "y": 3.3,
+      "position_verified": false,
+      "status": "ok",
+      "issue": null,
+      "nearest_destination": "西側樓梯入口",
+      "nearest_destination_m": 4.31,
+      "photo_count": 24
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/blind_background">
+
+    <SurfaceView
+        android:id="@+id/visual_landmark_camera_preview"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/visual_landmark_camera_description"
+        app:layout_constraintBottom_toTopOf="@id/visual_landmark_info"
+        app:layout_constraintDimensionRatio="3:4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ScrollView
+        android:id="@+id/visual_landmark_info"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:background="@color/indoor_surface"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/visual_landmark_camera_preview">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/visual_landmark_title"
+                android:textColor="@color/indoor_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_loaded"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/indoor_text_secondary" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_position"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:padding="12dp"
+                android:textColor="@color/indoor_text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/visual_landmark_actual_label"
+                android:textColor="@color/indoor_text_primary"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinner_visual_landmark_actual_point"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:contentDescription="@string/visual_landmark_actual_label" />
+
+            <Button
+                android:id="@+id/button_visual_landmark_capture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="56dp"
+                android:text="@string/visual_landmark_capture"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/button_visual_landmark_use_as_start"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="@string/visual_landmark_use_as_start"
+                android:minHeight="56dp"
+                android:text="@string/visual_landmark_use_as_start"
+                android:textAllCaps="false" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_first"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/indoor_text_primary" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_second"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/indoor_text_primary" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_elapsed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/indoor_text_secondary" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/indoor_text_primary"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_debug"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/indoor_text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/text_visual_landmark_statistics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/indoor_text_secondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/button_visual_landmark_back"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="@string/visual_landmark_back"
+                android:textAllCaps="false" />
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

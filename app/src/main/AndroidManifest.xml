@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -23,43 +23,30 @@
             android:value="barcode_ui" />
 
         <activity
-            android:name=".activity.LandmarkRecognitionActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.LandmarkTeachingActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.VisualLandmarkActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.VisualMapCollectionActivity"
-            android:exported="false" />
-        <activity
             android:name=".activity.ArTrackingTestActivity"
             android:exported="false" />
         <activity
-            android:name=".activity.Nb2fMapActivity"
+            android:name=".activity.NbB2MapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.VisualLandmarkTestActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".activity.VisualLandmarkScanActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".activity.TestHubActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.VoiceNavigationDemoActivity"
             android:exported="false" />
         <activity
             android:name=".activity.QrScanActivity"
             android:exported="false" />
         <activity
-            android:name=".activity.ArMarkerScanActivity"
-            android:exported="false" />
-        <activity
             android:name=".activity.ARTestActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.BlindNavigationActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.NavigationActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.GeneralNavigationV1Activity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.ModeSelectionActivity"
             android:exported="false" />
         <activity
             android:name=".activity.MainActivity"

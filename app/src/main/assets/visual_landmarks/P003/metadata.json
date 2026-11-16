@@ -1,0 +1,215 @@
+{
+    "landmark_id": "P003",
+    "map_id": "nb_b2",
+    "floor": "B2",
+    "coordinate_system": {
+        "unit": "m",
+        "x_positive": "east",
+        "y_positive": "south",
+        "z_positive": "up"
+    },
+    "position": {
+        "x": 61.7,
+        "y": 5.5,
+        "z": null
+    },
+    "position_verified": false,
+    "camera_height_m": 1.7,
+    "camera_height_estimated": true,
+    "angle_unit": "degrees",
+    "photo_count": 24,
+    "photos": [
+        {
+            "file": "N_0.jpg",
+            "direction": "N",
+            "yaw": 0,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "N_UP.jpg",
+            "direction": "N",
+            "yaw": 0,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "N_DOWN.jpg",
+            "direction": "N",
+            "yaw": 0,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "EN_0.jpg",
+            "direction": "NE",
+            "yaw": 45,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "EN_UP.jpg",
+            "direction": "NE",
+            "yaw": 45,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "EN_DOWN.jpg",
+            "direction": "NE",
+            "yaw": 45,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "E_0.jpg",
+            "direction": "E",
+            "yaw": 90,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "E_UP.jpg",
+            "direction": "E",
+            "yaw": 90,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "E_DOWN.jpg",
+            "direction": "E",
+            "yaw": 90,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "ES_0.jpg",
+            "direction": "SE",
+            "yaw": 135,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "ES_UP.jpg",
+            "direction": "SE",
+            "yaw": 135,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "ES_DOWN.jpg",
+            "direction": "SE",
+            "yaw": 135,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "S_0.jpg",
+            "direction": "S",
+            "yaw": 180,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "S_UP.jpg",
+            "direction": "S",
+            "yaw": 180,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "S_DOWN.jpg",
+            "direction": "S",
+            "yaw": 180,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WS_0.jpg",
+            "direction": "SW",
+            "yaw": 225,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WS_UP.jpg",
+            "direction": "SW",
+            "yaw": 225,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WS_DOWN.jpg",
+            "direction": "SW",
+            "yaw": 225,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "W_0.jpg",
+            "direction": "W",
+            "yaw": 270,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "W_UP.jpg",
+            "direction": "W",
+            "yaw": 270,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "W_DOWN.jpg",
+            "direction": "W",
+            "yaw": 270,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WN_0.jpg",
+            "direction": "NW",
+            "yaw": 315,
+            "pitch": 0,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WN_UP.jpg",
+            "direction": "NW",
+            "yaw": 315,
+            "pitch": 20,
+            "roll": null,
+            "pitch_estimated": true
+        },
+        {
+            "file": "WN_DOWN.jpg",
+            "direction": "NW",
+            "yaw": 315,
+            "pitch": -20,
+            "roll": null,
+            "pitch_estimated": true
+        }
+    ]
+}

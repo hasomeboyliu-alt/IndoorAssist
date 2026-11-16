@@ -1,0 +1,22 @@
+{
+  "mapId": "nb_b2",
+  "name": "NB B2 Floor Plan",
+  "version": "1.0",
+  "visualFloorPlan": "floorplan.svg",
+  "geometryFile": "source-floorplan.json",
+  "coordinateSystem": {
+    "unit": "m",
+    "origin": "北側主牆與西牆交角 (0,0)",
+    "xPositive": "east",
+    "yPositive": "south",
+    "svgViewBox": [-2.0, -8.0, 97.0, 28.5]
+  },
+  "sourceSha256": {
+    "svg": "1ab4b6806bd6e78315952946b8469b520356ca474186a175cb1a351bd9f90443",
+    "geometry": "e32bd2d2375de9337841adda77702aa8826889d63c09c13cd223225973110388"
+  },
+  "navigation": {
+    "status": "NOT_CONFIGURED",
+    "note": "場地幾何資料不是安全路網；本資源包不提供定位、路線或導航指令。"
+  }
+}

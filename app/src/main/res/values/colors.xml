@@ -25,6 +25,8 @@
     <color name="home_text_on_primary">#F9FAFB</color>
     <color name="home_text_muted_on_primary">#D8EFF5</color>
     <color name="home_text_secondary">#64748B</color>
+    <color name="home_voice_background">#0F625D</color>
+    <color name="home_voice_text">#F9FAFB</color>
     <color name="blind_background">#111827</color>
     <color name="blind_surface">#1F2937</color>
     <color name="blind_text">#F9FAFB</color>
