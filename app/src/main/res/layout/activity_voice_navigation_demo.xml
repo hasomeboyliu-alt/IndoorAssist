@@ -65,10 +65,21 @@
             android:textSize="16sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_voice_demo_repeat_prompt"
+            android:id="@+id/button_voice_demo_scan_qr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:contentDescription="@string/voice_demo_scan_qr_description"
+            android:minHeight="56dp"
+            android:text="@string/voice_demo_scan_qr_direct"
+            android:textAllCaps="false"
+            android:textSize="18sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_voice_demo_repeat_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:contentDescription="@string/voice_demo_repeat_prompt_description"
             android:minHeight="56dp"
             android:text="@string/voice_demo_repeat_prompt"

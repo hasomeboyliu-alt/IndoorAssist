@@ -84,6 +84,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private int listeningMode = MODE_DESTINATION, instructionIndex;
     private long utteranceSequence;
     private String activePromptUtteranceId;
+    private String pendingQrRescanUtteranceId;
     private String lastListeningPrompt;
     private NbB2DestinationData destinationData;
     private NbB2RoutePlanner routePlanner;
@@ -104,6 +105,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private final Runnable progressFreshnessTick = this::checkProgressFreshness;
     private NavScreenRenderer navRenderer;
     private boolean navigationTemplateVisible;
+    private boolean qrScanStartedFromDirectButton;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -123,6 +125,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         replayButton.setOnClickListener(view -> replayCurrentInstruction());
         nextButton.setOnClickListener(view -> nextInstruction());
         repeatPromptButton.setOnClickListener(view -> replayCurrentPrompt());
+        findViewById(R.id.button_voice_demo_scan_qr).setOnClickListener(view -> openQrStartScanner(true));
         findViewById(R.id.button_voice_demo_end).setOnClickListener(view -> endNavigation());
         findViewById(R.id.button_voice_demo_rescan).setOnClickListener(view -> rescanStart());
         findViewById(R.id.button_voice_demo_debug_simulate).setOnClickListener(view -> startDebugPositionSimulation());
@@ -241,7 +244,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 showStartChoice();
             }
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("掃描")) {
-            if (spokenText.toUpperCase(Locale.ROOT).contains("QR")) openQrStartScanner();
+            if (spokenText.toUpperCase(Locale.ROOT).contains("QR")) openQrStartScanner(false);
             else openSurroundingsScanner();
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("手動")) {
             stopSpeechAndTts();
@@ -268,7 +271,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                         getString(R.string.voice_demo_scan_qr_start), getString(R.string.voice_demo_manual_start)}, (dialog, which) -> {
                     stopSpeechAndTts();
                     if (which == 0) openSurroundingsScanner();
-                    else if (which == 1) openQrStartScanner();
+                    else if (which == 1) openQrStartScanner(false);
                     else showManualStartPicker();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -283,8 +286,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 .putExtra(VisualLandmarkScanActivity.EXTRA_SCAN_REQUESTED_AT_MS, requestedAt), REQUEST_SCAN_SURROUNDINGS);
     }
 
-    private void openQrStartScanner() {
+    /** Direct entry preserves any current destination-input step if the user cancels the scanner. */
+    private void openQrStartScanner(boolean fromDirectButton) {
         stopSpeechAndTts();
+        qrScanStartedFromDirectButton = fromDirectButton;
         Log.i(TAG, "scan_qr_start_requested");
         startActivityForResult(new Intent(this, QrScanActivity.class), REQUEST_SCAN_QR_START);
     }
@@ -709,6 +714,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void stopSpeechAndTts() {
         cancelListening();
         invalidatePendingPrompt();
+        pendingQrRescanUtteranceId = null;
         ttsManager.stop();
     }
 
@@ -784,15 +790,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void handleQrStartResult(int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null || qrCodeData == null) {
             Log.i(TAG, "qr_start_not_available result_code=" + resultCode);
-            showStartChoice();
+            if (qrScanStartedFromDirectButton) resumeInterruptedVoiceStep(); else showStartChoice();
             return;
         }
         String rawPayload = data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE);
         NbB2QrCode resolved = qrCodeData.resolvePayload(rawPayload);
         if (resolved == null) {
             Log.w(TAG, "qr_start_rejected payload=" + rawPayload);
-            showStartChoice(false);
-            speak(getString(R.string.voice_demo_qr_not_navigation));
+            announceInvalidQrAndRescan();
             return;
         }
         visualStart = null;
@@ -801,7 +806,27 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 "QR 起點", "", resolved.x, resolved.y, false);
         Log.i(TAG, "qr_start_received code=" + resolved.code + " destination=" + resolved.destinationId
                 + " x=" + resolved.x + " y=" + resolved.y + " yaw=" + resolved.yawDeg);
-        planRouteFromManualStart();
+        if (requestedDestination != null) planRouteFromManualStart();
+        else promptAndListen(getString(R.string.voice_demo_prompt_destination_after_qr, resolved.name), MODE_DESTINATION);
+    }
+
+    private void resumeInterruptedVoiceStep() {
+        if (lastListeningPrompt != null) promptAndListen(lastListeningPrompt, listeningMode);
+        else promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
+    }
+
+    private void announceInvalidQrAndRescan() {
+        cancelListening();
+        invalidatePendingPrompt();
+        ttsManager.stop();
+        String utteranceId = "voice_demo_qr_invalid_" + (++utteranceSequence);
+        pendingQrRescanUtteranceId = utteranceId;
+        statusView.setText(R.string.voice_demo_qr_not_navigation);
+        if (!ttsReady || ttsManager.speak(getString(R.string.voice_demo_qr_not_navigation),
+                TextToSpeech.QUEUE_FLUSH, utteranceId) != TextToSpeech.SUCCESS) {
+            pendingQrRescanUtteranceId = null;
+            openQrStartScanner(qrScanStartedFromDirectButton);
+        }
     }
 
     @Override protected void onResume() {
@@ -833,9 +858,17 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 if (utteranceId.equals(activePromptUtteranceId) && promptAwaitingCompletion) {
                     invalidatePendingPrompt();
                     runOnUiThread(VoiceNavigationDemoActivity.this::startListening);
+                } else if (utteranceId.equals(pendingQrRescanUtteranceId)) {
+                    pendingQrRescanUtteranceId = null;
+                    runOnUiThread(() -> openQrStartScanner(qrScanStartedFromDirectButton));
                 }
             }
             @Override public void onError(String utteranceId) {
+                if (utteranceId.equals(pendingQrRescanUtteranceId)) {
+                    pendingQrRescanUtteranceId = null;
+                    runOnUiThread(() -> openQrStartScanner(qrScanStartedFromDirectButton));
+                    return;
+                }
                 handlePromptSpeechFailed(utteranceId);
             }
         });
