@@ -1,0 +1,7 @@
+<resources>
+    <dimen name="nav_button_min_height">56dp</dimen>
+    <dimen name="nav_primary_button_height">72dp</dimen>
+    <dimen name="nav_card_radius">20dp</dimen>
+    <dimen name="nav_panel_radius">24dp</dimen>
+    <dimen name="nav_content_padding">24dp</dimen>
+</resources>

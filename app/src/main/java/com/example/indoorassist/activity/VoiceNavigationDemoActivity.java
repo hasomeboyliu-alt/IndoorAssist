@@ -138,6 +138,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         replayButton.setOnClickListener(view -> replayCurrentInstruction());
         nextButton.setOnClickListener(view -> nextInstruction());
         repeatPromptButton.setOnClickListener(view -> replayCurrentPrompt());
+        findViewById(R.id.button_voice_demo_speak_destination).setOnClickListener(view -> replayCurrentPrompt());
         findViewById(R.id.button_voice_demo_scan_qr).setOnClickListener(view -> openQrStartScanner(true));
         findViewById(R.id.button_voice_demo_menu_relocate).setOnClickListener(view -> rescanStart());
         findViewById(R.id.button_voice_demo_end).setOnClickListener(view -> endNavigation());

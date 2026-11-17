@@ -108,24 +108,32 @@ public final class NavScreenRenderer {
     private void tintForState(NavScreenModel model) {
         int fill, stroke, iconColor, primaryColor, primaryText;
         if (model.state == NavUiState.TURN_AHEAD) {
-            fill = color(R.color.nav_turn); stroke = color(R.color.nav_turn); iconColor = color(R.color.nav_primary_btn_text);
-            primaryColor = color(R.color.nav_primary_btn); primaryText = color(R.color.nav_primary_btn_text);
+            // Warning state is intentionally high contrast and assertive for TalkBack.
+            fill = color(R.color.nav_warn); stroke = color(R.color.nav_bg); iconColor = color(R.color.nav_primary_btn_text);
+            primaryColor = color(R.color.indoor_surface_variant); primaryText = color(R.color.indoor_text_primary);
+            instructionZone.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         } else if (model.state == NavUiState.TRACKING_LOST) {
-            fill = color(R.color.nav_warn_bg); stroke = color(R.color.nav_warn); iconColor = color(R.color.nav_warn);
-            primaryColor = color(R.color.nav_warn); primaryText = color(R.color.nav_primary_btn_text);
+            fill = color(R.color.indoor_tracking_lost); stroke = color(R.color.indoor_tracking_lost); iconColor = Color.WHITE;
+            primaryColor = Color.WHITE; primaryText = color(R.color.indoor_tracking_lost);
+            root.setBackgroundColor(color(R.color.indoor_tracking_lost));
+            instructionZone.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
         } else {
-            fill = color(R.color.nav_teal); stroke = color(R.color.nav_card_border); iconColor = Color.WHITE;
+            fill = model.state == NavUiState.ARRIVED ? color(R.color.indoor_success) : color(R.color.nav_turn);
+            stroke = fill; iconColor = color(R.color.indoor_text_on_primary);
             primaryColor = color(R.color.nav_primary_btn); primaryText = color(R.color.nav_primary_btn_text);
+            root.setBackgroundColor(color(R.color.nav_bg));
+            instructionZone.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         }
         instructionZone.setBackground(rounded(fill, stroke));
         icon.setImageTintList(ColorStateList.valueOf(iconColor));
-        int instructionText = model.state == NavUiState.TURN_AHEAD ? color(R.color.nav_primary_btn_text) : Color.WHITE;
+        int instructionText = model.state == NavUiState.TRACKING_LOST ? Color.WHITE : color(R.color.nav_primary_btn_text);
         instructionMain.setTextColor(instructionText);
         instructionSub.setTextColor(instructionText);
         distanceHint.setTextColor(instructionText);
         primary.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
         primary.setTextColor(primaryText);
-        badge.setBackground(rounded(fill, fill));
+        badge.setBackground(rounded(color(R.color.nav_bg), model.state == NavUiState.TRACKING_LOST
+                ? Color.WHITE : (model.state == NavUiState.ARRIVED ? color(R.color.indoor_success) : color(R.color.indoor_outline))));
     }
 
     private int iconFor(NavScreenModel.Icon value) {

@@ -60,7 +60,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private SurfaceHolder surfaceHolder;
     private Camera camera;
-    private TextView statusView, candidateView;
+    private TextView statusView, candidateView, progressBadgeView;
     private boolean surfaceReady, announced;
     private volatile boolean matcherReady, analysisInProgress, scanPaused, resultDelivered;
     private long lastAnalysisMs;
@@ -76,6 +76,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         scanRequestedAtMs = getIntent().getLongExtra(EXTRA_SCAN_REQUESTED_AT_MS, SystemClock.elapsedRealtime());
         statusView = findViewById(R.id.text_landmark_scan_status);
         candidateView = findViewById(R.id.text_landmark_scan_candidate);
+        progressBadgeView = findViewById(R.id.text_landmark_scan_progress_badge);
         findViewById(R.id.button_landmark_scan_retry).setOnClickListener(view -> resumeScan());
         findViewById(R.id.button_landmark_scan_qr).setOnClickListener(view -> {
             scanPaused = true;
@@ -178,6 +179,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
             consecutiveIds.add(result.first.landmarkId);
         }
         statusView.setText(getString(R.string.landmark_scan_progress, consecutiveIds.size(), REQUIRED_STABLE_ANALYSES));
+        progressBadgeView.setText("視覺地標 " + consecutiveIds.size() + "/" + REQUIRED_STABLE_ANALYSES);
         Log.d(TAG, "stable_evidence landmark=" + result.first.landmarkId + " count=" + consecutiveIds.size()
                 + " reset_reasons=" + rejectionCounts);
         if (consecutiveIds.size() < REQUIRED_STABLE_ANALYSES) return;
@@ -190,6 +192,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
 
     private void resetEvidence(String message) {
         consecutiveIds.clear();
+        if (progressBadgeView != null) progressBadgeView.setText("視覺地標 0/" + REQUIRED_STABLE_ANALYSES);
         pendingStart = null;
         candidateView.setText("");
         statusView.setText(message);

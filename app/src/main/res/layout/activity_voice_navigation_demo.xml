@@ -25,11 +25,9 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/voice_demo_title"
-            android:textColor="@color/indoor_text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:importantForAccessibility="no"
+            android:text=""
+            android:visibility="gone" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -65,12 +63,44 @@
             android:textSize="16sp" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_voice_demo_speak_destination"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:layout_marginTop="20dp"
+            android:contentDescription="說出目的地"
+            android:text="🎙"
+            android:textAllCaps="false"
+            android:textColor="@color/indoor_text_on_primary"
+            android:textSize="54sp"
+            app:backgroundTint="@color/indoor_primary"
+            app:cornerRadius="66dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="說出要去的地方"
+            android:textColor="@color/indoor_text_primary"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="例如「國際會議廳」「最近的電梯」「圖書館」"
+            android:textColor="@color/indoor_text_helper"
+            android:textSize="16sp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/button_voice_demo_scan_qr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:contentDescription="@string/voice_demo_scan_qr_description"
-            android:minHeight="56dp"
+            android:minHeight="64dp"
             android:text="@string/voice_demo_scan_qr_direct"
             android:textAllCaps="false"
             android:textSize="18sp" />
