@@ -58,6 +58,7 @@
     <string name="voice_demo_prompt_destination_after_location">已確認位置：%1$s。請說出或選擇要去的地方。</string>
     <string name="voice_demo_destination_menu_title">選擇目的地</string>
     <string name="voice_demo_menu_relocate">重新定位</string>
+    <string name="voice_demo_location_method_title">選擇定位方式</string>
     <string name="voice_demo_menu_nearest">就近前往</string>
     <string name="voice_demo_menu_classrooms">教室</string>
     <string name="voice_demo_menu_elevators">電梯</string>

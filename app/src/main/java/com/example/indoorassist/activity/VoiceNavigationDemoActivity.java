@@ -111,6 +111,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private boolean qrScanStartedFromDirectButton;
     private boolean startNavigationImmediatelyAfterPlanning;
     private boolean destinationSelectionInProgress;
+    private boolean locationMethodSelectionActive;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -328,6 +329,46 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                     requestedDestination = null;
                     promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
                 })
+                .show();
+    }
+
+    /** Location-first flow used by the destination-menu re-location button. */
+    private void showLocationMethodChoice() {
+        if (destinationData == null) return;
+        locationMethodSelectionActive = true;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.voice_demo_location_method_title)
+                .setItems(new String[]{getString(R.string.voice_demo_scan_surroundings),
+                        getString(R.string.voice_demo_scan_qr_start), getString(R.string.voice_demo_manual_start)},
+                        (dialog, which) -> {
+                            if (which == 0) openSurroundingsScanner();
+                            else if (which == 1) openQrStartScanner(false);
+                            else showManualLocationPicker();
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showManualLocationPicker() {
+        List<String> labels = new ArrayList<>();
+        List<NbB2Destination> selectable = new ArrayList<>();
+        for (NbB2Destination destination : destinationData.destinations) {
+            if (!destination.hazard) {
+                selectable.add(destination);
+                labels.add(getString(R.string.voice_demo_start_item, destination.name, destination.id));
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.voice_demo_start_title)
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    visualStart = null;
+                    scannedQrStart = null;
+                    selectedStart = selectable.get(which);
+                    locationMethodSelectionActive = false;
+                    showDestinationMenuAfterLocation();
+                    promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
+                })
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> showLocationMethodChoice())
                 .show();
     }
 
@@ -564,7 +605,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         repeatPromptButton.setVisibility(View.VISIBLE);
         hideNavigationTemplate();
         hideDestinationMenu();
-        if (requestedDestination == null) openQrStartScanner(true);
+        if (requestedDestination == null) showLocationMethodChoice();
         else showStartChoice();
     }
 
@@ -887,7 +928,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (ttsReady) configureTtsListener();
         if (resultCode != RESULT_OK || data == null || landmarkStartProvider == null) {
             Log.i(TAG, "scan_result_not_available result_code=" + resultCode + "; returning_to_start_choice");
-            showStartChoice();
+            if (locationMethodSelectionActive && requestedDestination == null) showLocationMethodChoice();
+            else showStartChoice();
             return;
         }
         String landmarkId = data.getStringExtra(EXTRA_VISUAL_LANDMARK_ID);
@@ -896,7 +938,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         visualStart = landmarkStartProvider.resolve(landmarkId, yaw);
         if (!visualStart.available) {
             visualStart = null;
-            showStartChoice();
+            if (locationMethodSelectionActive && requestedDestination == null) showLocationMethodChoice();
+            else showStartChoice();
             return;
         }
         scannedQrStart = null;
@@ -905,13 +948,18 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         Log.i(TAG, "scan_result_received landmark=" + visualStart.landmarkId + " x=" + visualStart.x + " y=" + visualStart.y);
         selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
                 "視覺地標", "", visualStart.x, visualStart.y, false);
-        planRouteFromManualStart();
+        if (requestedDestination == null) {
+            locationMethodSelectionActive = false;
+            showDestinationMenuAfterLocation();
+            promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
+        } else planRouteFromManualStart();
     }
 
     private void handleQrStartResult(int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null || qrCodeData == null) {
             Log.i(TAG, "qr_start_not_available result_code=" + resultCode);
-            if (qrScanStartedFromDirectButton) resumeInterruptedVoiceStep(); else showStartChoice();
+            if (locationMethodSelectionActive && requestedDestination == null) showLocationMethodChoice();
+            else if (qrScanStartedFromDirectButton) resumeInterruptedVoiceStep(); else showStartChoice();
             return;
         }
         String rawPayload = data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE);
@@ -923,6 +971,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         }
         visualStart = null;
         scannedQrStart = resolved;
+        locationMethodSelectionActive = false;
         selectedStart = new NbB2Destination(resolved.destinationId, resolved.name,
                 "QR 起點", "", resolved.x, resolved.y, false);
         Log.i(TAG, "qr_start_received code=" + resolved.code + " destination=" + resolved.destinationId
