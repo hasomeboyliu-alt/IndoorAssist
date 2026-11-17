@@ -24,11 +24,16 @@ public final class NbB2DestinationResolver {
             }
         }
 
-        if (spoken.contains("最近") && spoken.contains("電梯")) {
-            return Resolution.group("電梯", "最近的電梯");
+        if (spoken.contains("最近")) {
+            for (NbB2Destination destination : data.destinations) {
+                if (!destination.group.isEmpty() && spoken.contains(normalize(destination.group))) {
+                    return Resolution.group(destination.group, "最近的" + destination.group);
+                }
+            }
         }
         for (NbB2Destination destination : data.destinations) {
-            if (matches(spoken, destination.id) || matches(spoken, destination.name)) {
+            String conciseName = destination.name.replaceFirst("[（(].*$", "").trim();
+            if (matches(spoken, destination.id) || matches(spoken, destination.name) || matches(spoken, conciseName)) {
                 return Resolution.direct(destination, destination.name);
             }
         }
@@ -61,13 +66,13 @@ public final class NbB2DestinationResolver {
             this.requestedName = requestedName;
         }
 
-        static Resolution direct(NbB2Destination destination, String requestedName) {
+        public static Resolution direct(NbB2Destination destination, String requestedName) {
             return new Resolution(Type.DIRECT, destination, null, null, requestedName);
         }
-        static Resolution group(String group, String requestedName) {
+        public static Resolution group(String group, String requestedName) {
             return new Resolution(Type.GROUP, null, null, group, requestedName);
         }
-        static Resolution external(NbB2ExternalPlace external, String requestedName) {
+        public static Resolution external(NbB2ExternalPlace external, String requestedName) {
             return new Resolution(Type.EXTERNAL, null, external, null, requestedName);
         }
     }
