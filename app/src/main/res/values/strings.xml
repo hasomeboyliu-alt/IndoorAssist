@@ -82,6 +82,7 @@
     <string name="landmark_scan_progress">正在確認位置：%1$d／%2$d 個連續有效影格。</string>
     <string name="landmark_scan_candidate">可能位於地標 %1$s\n已登錄地圖座標：X %2$.2f m、Y %3$.2f m</string>
     <string name="landmark_scan_retry">重新掃描</string>
+    <string name="landmark_scan_qr">掃描導航 QR code</string>
     <string name="landmark_scan_manual">返回手動選擇起點</string>
     <string name="landmark_scan_timeout">掃描逾時，請改用手動選擇起點或重新掃描。</string>
     <string name="voice_demo_start_item">%1$s（%2$s）</string>
@@ -150,6 +151,7 @@
     <string name="test_hub_notice">測試結果僅供資料採集與驗證，不會啟動正式導航。</string>
     <string name="test_hub_map">NB B2 地圖預覽</string>
     <string name="test_hub_visual_landmark">視覺地標測試</string>
+    <string name="test_hub_navigation_debug">導航路段 Debug 測試</string>
     <string name="test_hub_back">返回首頁</string>
     <string name="visual_landmark_title">視覺地標測試</string>
     <string name="visual_landmark_camera_description">Pixel 後鏡頭預覽，用於 NB B2 視覺地標辨識測試</string>

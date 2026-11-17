@@ -42,6 +42,15 @@
         android:textAllCaps="false" />
 
     <Button
+        android:id="@+id/button_test_navigation_debug"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:minHeight="56dp"
+        android:text="@string/test_hub_navigation_debug"
+        android:textAllCaps="false" />
+
+    <Button
         android:id="@+id/button_test_hub_back"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

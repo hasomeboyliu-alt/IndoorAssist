@@ -14,6 +14,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
+import android.view.KeyEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -24,6 +25,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.indoorassist.R;
+import com.example.indoorassist.BuildConfig;
 import com.example.indoorassist.navigation.nbb2.NbB2Destination;
 import com.example.indoorassist.navigation.nbb2.NbB2DestinationData;
 import com.example.indoorassist.navigation.nbb2.NbB2DestinationMenu;
@@ -68,6 +70,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private static final int MODE_DESTINATION = 1;
     private static final int MODE_CONFIRMATION = 2;
     private static final int MODE_START_METHOD = 3;
+    private static final int MODE_NAVIGATION = 4;
     private static final int REQUEST_SCAN_SURROUNDINGS = 902;
     private static final int REQUEST_SCAN_QR_START = 903;
     private static final String UTTERANCE_PROMPT_PREFIX = "voice_demo_prompt_";
@@ -106,12 +109,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private int debugPositionIndex;
     private final Runnable debugPositionTick = this::emitNextDebugPosition;
     private final Runnable progressFreshnessTick = this::checkProgressFreshness;
+    private final Runnable navigationListenTick = this::startNavigationCommandListening;
     private NavScreenRenderer navRenderer;
     private boolean navigationTemplateVisible;
     private boolean qrScanStartedFromDirectButton;
     private boolean startNavigationImmediatelyAfterPlanning;
     private boolean destinationSelectionInProgress;
     private boolean locationMethodSelectionActive;
+    private boolean navigationCommandMode;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -139,6 +144,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         findViewById(R.id.button_voice_demo_rescan).setOnClickListener(view -> rescanStart());
         findViewById(R.id.button_voice_demo_debug_simulate).setOnClickListener(view -> startDebugPositionSimulation());
         findViewById(R.id.button_voice_demo_debug_stop).setOnClickListener(view -> stopDebugPositionSimulation());
+        boolean showDebug = BuildConfig.DEBUG && getIntent().getBooleanExtra("enable_navigation_debug", false);
+        findViewById(R.id.button_voice_demo_debug_simulate).setVisibility(showDebug ? View.VISIBLE : View.GONE);
+        findViewById(R.id.button_voice_demo_debug_stop).setVisibility(showDebug ? View.VISIBLE : View.GONE);
         findViewById(R.id.btnNavDemoAdvance).setOnClickListener(view -> nextInstruction());
         navRenderer = new NavScreenRenderer(navigationTemplate, ttsManager, new NavHaptics(this));
         navRenderer.setActionListener(new NavScreenRenderer.ActionListener() {
@@ -210,6 +218,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         speechRecognizer.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle params) {
                 listening = true;
+                if (listeningMode == MODE_NAVIGATION) return;
                 statusView.setText(listeningMode == MODE_DESTINATION
                         ? R.string.voice_demo_status_listening_destination : R.string.voice_demo_status_listening_confirmation);
             }
@@ -219,12 +228,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             @Override public void onEndOfSpeech() { listening = false; }
             @Override public void onError(int error) {
                 listening = false;
-                showSpeechRetry();
+                if (listeningMode == MODE_NAVIGATION) scheduleNavigationCommandListening(); else showSpeechRetry();
             }
             @Override public void onResults(Bundle results) {
                 listening = false;
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (matches == null || matches.isEmpty()) showSpeechRetry(); else handleSpeech(matches.get(0));
+                if (matches == null || matches.isEmpty()) {
+                    if (listeningMode == MODE_NAVIGATION) scheduleNavigationCommandListening(); else showSpeechRetry();
+                } else handleSpeech(matches.get(0));
             }
             @Override public void onPartialResults(Bundle partialResults) { }
             @Override public void onEvent(int eventType, Bundle params) { }
@@ -232,6 +243,13 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     }
 
     private void handleSpeech(String spokenText) {
+        if (listeningMode == MODE_NAVIGATION && navigationCommandMode) {
+            if (spokenText.contains("下一步")) nextInstruction();
+            else if (spokenText.contains("再說一次")) replayCurrentInstruction();
+            else if (spokenText.contains("停止")) endNavigation();
+            else scheduleNavigationCommandListening();
+            return;
+        }
         if (listeningMode == MODE_DESTINATION) {
             requestedDestination = destinationResolver.resolve(destinationData, spokenText);
             if (requestedDestination == null) {
@@ -257,7 +275,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 startNavigationImmediatelyAfterPlanning = true;
                 planRouteFromManualStart();
             } else {
-                showStartChoice();
+                // Default to hands-free visual localization; companion controls appear only after timeout.
+                openSurroundingsScanner();
             }
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("掃描")) {
             if (spokenText.toUpperCase(Locale.ROOT).contains("QR")) openQrStartScanner(false);
@@ -290,6 +309,17 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                     else if (which == 1) openQrStartScanner(false);
                     else showManualStartPicker();
                 })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Shown only after the automatic 30-second surroundings scan does not confirm a location. */
+    private void showLocationFallbackChoice() {
+        if (requestedDestination == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.voice_demo_start_method_title)
+                .setItems(new String[]{getString(R.string.voice_demo_scan_qr_start), getString(R.string.voice_demo_manual_start)},
+                        (dialog, which) -> { if (which == 0) openQrStartScanner(false); else showManualStartPicker(); })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
@@ -623,6 +653,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderLocatedState(String direction) {
         if (currentRoute == null || selectedStart == null) return;
+        navigationCommandMode = false;
         String destinationName = currentRoute.destination.name;
         String locationName = selectedStart.name == null || selectedStart.name.isEmpty() ? selectedStart.id : selectedStart.name;
         navRenderer.render(NavScreenModel.forState(NavUiState.LOCATED)
@@ -637,6 +668,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderInstructionState() {
         if (currentRoute == null || currentInstructions == null || currentInstructions.isEmpty()) return;
+        navigationCommandMode = true;
         instructionIndex = Math.max(0, Math.min(instructionIndex, currentInstructions.size() - 1));
         String instruction = currentInstructions.get(instructionIndex);
         boolean left = instruction.contains("左轉") || instruction.contains("向左");
@@ -657,6 +689,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderTurnAheadState(String instruction) {
         if (currentRoute == null) return;
+        navigationCommandMode = true;
         boolean left = instruction.contains("左");
         NavScreenModel.Builder builder = NavScreenModel.forState(NavUiState.TURN_AHEAD)
                 .icon(left ? NavScreenModel.Icon.TURN_LEFT : NavScreenModel.Icon.TURN_RIGHT)
@@ -671,6 +704,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderTrackingLostState() {
         if (currentRoute == null) return;
+        navigationCommandMode = false;
         navRenderer.render(NavScreenModel.forState(NavUiState.TRACKING_LOST)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
                 .trackingBadge(getString(R.string.nav_badge_lost))
@@ -681,6 +715,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderArrivedState() {
         if (currentRoute == null) return;
+        navigationCommandMode = false;
         navRenderer.render(NavScreenModel.forState(NavUiState.ARRIVED)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
                 .trackingBadge(getString(R.string.nav_badge_demo))
@@ -866,6 +901,26 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         speechRecognizer.startListening(recognizerIntent);
     }
 
+    private void startNavigationCommandListening() {
+        if (!navigationCommandMode || !navigationTemplateVisible || currentRoute == null) return;
+        listeningMode = MODE_NAVIGATION;
+        startListening();
+    }
+
+    private void scheduleNavigationCommandListening() {
+        if (!navigationCommandMode || !navigationTemplateVisible || destroyed) return;
+        progressHandler.removeCallbacks(navigationListenTick);
+        progressHandler.postDelayed(navigationListenTick, 500L);
+    }
+
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (navigationTemplateVisible && currentRoute != null) {
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) { nextInstruction(); return true; }
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) { replayCurrentInstruction(); return true; }
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
     private void cancelListening() {
         listening = false;
         if (speechRecognizer != null) speechRecognizer.cancel();
@@ -873,6 +928,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void stopSpeechAndTts() {
         cancelListening();
+        navigationCommandMode = false;
         invalidatePendingPrompt();
         pendingQrRescanUtteranceId = null;
         pendingDestinationPlanUtteranceId = null;
@@ -924,12 +980,16 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             return;
         }
         if (requestCode != REQUEST_SCAN_SURROUNDINGS) return;
+        if (resultCode == RESULT_OK && data != null && data.hasExtra(QrScanActivity.EXTRA_QR_VALUE)) {
+            handleQrStartResult(resultCode, data);
+            return;
+        }
         // The scan screen temporarily owns the shared TTS listener; restore ours before any prompt.
         if (ttsReady) configureTtsListener();
         if (resultCode != RESULT_OK || data == null || landmarkStartProvider == null) {
             Log.i(TAG, "scan_result_not_available result_code=" + resultCode + "; returning_to_start_choice");
             if (locationMethodSelectionActive && requestedDestination == null) showLocationMethodChoice();
-            else showStartChoice();
+            else showLocationFallbackChoice();
             return;
         }
         String landmarkId = data.getStringExtra(EXTRA_VISUAL_LANDMARK_ID);
@@ -939,7 +999,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (!visualStart.available) {
             visualStart = null;
             if (locationMethodSelectionActive && requestedDestination == null) showLocationMethodChoice();
-            else showStartChoice();
+            else showLocationFallbackChoice();
             return;
         }
         scannedQrStart = null;
@@ -1040,6 +1100,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 } else if (utteranceId.equals(pendingDestinationPlanUtteranceId)) {
                     pendingDestinationPlanUtteranceId = null;
                     runOnUiThread(VoiceNavigationDemoActivity.this::planRouteFromManualStart);
+                } else if (utteranceId.startsWith("nav_template_") && navigationCommandMode) {
+                    runOnUiThread(VoiceNavigationDemoActivity.this::startNavigationCommandListening);
                 }
             }
             @Override public void onError(String utteranceId) {

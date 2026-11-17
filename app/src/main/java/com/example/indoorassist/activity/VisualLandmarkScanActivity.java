@@ -47,6 +47,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     public static final String EXTRA_SCAN_REQUESTED_AT_MS = "scan_requested_at_ms";
     private static final String TAG = "IA-LandmarkScan";
     private static final int CAMERA_PERMISSION_REQUEST = 3102;
+    private static final int REQUEST_NAVIGATION_QR = 3103;
     private static final long ANALYSIS_INTERVAL_MS = 500L; // At most two latest frames per second.
     private static final int REQUIRED_STABLE_ANALYSES = 3;
     private static final long SCAN_TIMEOUT_MS = 30_000L;
@@ -76,6 +77,10 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         statusView = findViewById(R.id.text_landmark_scan_status);
         candidateView = findViewById(R.id.text_landmark_scan_candidate);
         findViewById(R.id.button_landmark_scan_retry).setOnClickListener(view -> resumeScan());
+        findViewById(R.id.button_landmark_scan_qr).setOnClickListener(view -> {
+            scanPaused = true;
+            startActivityForResult(new Intent(this, QrScanActivity.class), REQUEST_NAVIGATION_QR);
+        });
         findViewById(R.id.button_landmark_scan_manual).setOnClickListener(view -> finish());
         SurfaceView preview = findViewById(R.id.landmark_scan_preview);
         surfaceHolder = preview.getHolder();
@@ -277,6 +282,17 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == CAMERA_PERMISSION_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) openBackCameraIfReady();
         else if (requestCode == CAMERA_PERMISSION_REQUEST) { statusView.setText(R.string.landmark_scan_permission_denied); setResult(RESULT_CANCELED); finish(); }
+    }
+    @Override @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_NAVIGATION_QR) return;
+        if (resultCode == RESULT_OK && data != null && data.hasExtra(QrScanActivity.EXTRA_QR_VALUE)) {
+            Intent result = new Intent().putExtra(QrScanActivity.EXTRA_QR_VALUE,
+                    data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE));
+            setResult(RESULT_OK, result);
+            finish();
+        } else resumeScan();
     }
     private static String messageOf(Exception error) { return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage(); }
 }
