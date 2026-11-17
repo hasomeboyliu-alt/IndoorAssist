@@ -1,0 +1,272 @@
+{
+  "format": "IA1|NB-B2|<code>|<x>|<y>|<yaw>",
+  "coordinate_system": "公尺，原點北牆與西牆交角，x 向東、y 向南；yaw 0=北（地圖 -y），順時針",
+  "note": "x,y = 掃描時使用者站的位置（目的地導航點，門外 0.5 m）；yaw = 掃描時使用者面對的方向（面向貼 QR 的牆）",
+  "count": 24,
+  "codes": [
+    {
+      "code": "Q01",
+      "destination_id": "NB201-W",
+      "name": "NB201 後門（西側）",
+      "x": 4.64,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q01|4.64|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q02",
+      "destination_id": "NB201-E",
+      "name": "NB201 前門（東側）",
+      "x": 13.7,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q02|13.70|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q03",
+      "destination_id": "NB202-W",
+      "name": "NB202 後門（西側）",
+      "x": 15.1,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q03|15.10|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q04",
+      "destination_id": "NB202-E",
+      "name": "NB202 前門（東側）",
+      "x": 24.15,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q04|24.15|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q05",
+      "destination_id": "NB203-W",
+      "name": "NB203 後門（西側）",
+      "x": 25.55,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q05|25.55|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q06",
+      "destination_id": "NB203-E",
+      "name": "NB203 前門（東側）",
+      "x": 34.3,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q06|34.30|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q07",
+      "destination_id": "NB204-W",
+      "name": "NB204 後門（西側）",
+      "x": 35.7,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q07|35.70|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q08",
+      "destination_id": "NB204-E",
+      "name": "NB204 前門（東側）",
+      "x": 44.85,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q08|44.85|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q09",
+      "destination_id": "NB205-W",
+      "name": "NB205 後門（西側）",
+      "x": 46.25,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q09|46.25|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q10",
+      "destination_id": "NB205-E",
+      "name": "NB205 前門（東側）",
+      "x": 55.35,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q10|55.35|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q11",
+      "destination_id": "NB206-W",
+      "name": "NB206 後門（西側）",
+      "x": 56.75,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q11|56.75|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q12",
+      "destination_id": "NB206-E",
+      "name": "NB206 前門（東側）",
+      "x": 65.95,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q12|65.95|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q13",
+      "destination_id": "緊急出口",
+      "name": "西側緊急出口",
+      "x": 1.65,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q13|1.65|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q14",
+      "destination_id": "電梯口",
+      "name": "西側電梯",
+      "x": 0.5,
+      "y": 1.7,
+      "yaw": 270,
+      "facing": "西",
+      "payload": "IA1|NB-B2|Q14|0.50|1.70|270",
+      "qr_version": 4
+    },
+    {
+      "code": "Q15",
+      "destination_id": "EXIT",
+      "name": "東側出口（EXIT）",
+      "x": 67.4,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q15|67.40|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q16",
+      "destination_id": "電梯",
+      "name": "東側電梯",
+      "x": 83.685,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q16|83.69|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q17",
+      "destination_id": "男廁",
+      "name": "男廁",
+      "x": 89.15,
+      "y": 0.5,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q17|89.15|0.50|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q18",
+      "destination_id": "門 0.8m",
+      "name": "殘障廁所",
+      "x": 91.18,
+      "y": 1.2,
+      "yaw": 0,
+      "facing": "北",
+      "payload": "IA1|NB-B2|Q18|91.18|1.20|0",
+      "qr_version": 4
+    },
+    {
+      "code": "Q19",
+      "destination_id": "女廁",
+      "name": "女廁",
+      "x": 91.835,
+      "y": 1.5,
+      "yaw": 180,
+      "facing": "南",
+      "payload": "IA1|NB-B2|Q19|91.83|1.50|180",
+      "qr_version": 4
+    },
+    {
+      "code": "Q20",
+      "destination_id": "國際會議廳入口（斜坡）",
+      "name": "國際會議廳入口（斜坡）",
+      "x": 15.65,
+      "y": 13.46,
+      "yaw": 180,
+      "facing": "南",
+      "payload": "IA1|NB-B2|Q20|15.65|13.46|180",
+      "qr_version": 4
+    },
+    {
+      "code": "Q21",
+      "destination_id": "國際會議廳入口（樓梯）",
+      "name": "國際會議廳入口（樓梯）",
+      "x": 40.55,
+      "y": 10.76,
+      "yaw": 180,
+      "facing": "南",
+      "payload": "IA1|NB-B2|Q21|40.55|10.76|180",
+      "qr_version": 4
+    },
+    {
+      "code": "Q22",
+      "destination_id": "西側樓梯入口",
+      "name": "西側樓梯入口",
+      "x": 26.15,
+      "y": 5.75,
+      "yaw": 270,
+      "facing": "西",
+      "payload": "IA1|NB-B2|Q22|26.15|5.75|270",
+      "qr_version": 4
+    },
+    {
+      "code": "Q23",
+      "destination_id": "東側樓梯入口",
+      "name": "東側樓梯入口",
+      "x": 70.7,
+      "y": 5.5,
+      "yaw": 90,
+      "facing": "東",
+      "payload": "IA1|NB-B2|Q23|70.70|5.50|90",
+      "qr_version": 4
+    },
+    {
+      "code": "Q24",
+      "destination_id": "斜坡入口",
+      "name": "斜坡入口",
+      "x": 25.5,
+      "y": 12.7,
+      "yaw": 270,
+      "facing": "西",
+      "payload": "IA1|NB-B2|Q24|25.50|12.70|270",
+      "qr_version": 4
+    }
+  ]
+}

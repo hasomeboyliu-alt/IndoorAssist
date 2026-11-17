@@ -35,6 +35,9 @@ import com.example.indoorassist.navigation.nbb2.NbB2NavigationProgress;
 import com.example.indoorassist.navigation.nbb2.NbB2Route;
 import com.example.indoorassist.navigation.nbb2.NbB2RoutePlanner;
 import com.example.indoorassist.navigation.nbb2.NbB2LandmarkGuidance;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCode;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCodeData;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCodeRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
@@ -64,6 +67,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private static final int MODE_CONFIRMATION = 2;
     private static final int MODE_START_METHOD = 3;
     private static final int REQUEST_SCAN_SURROUNDINGS = 902;
+    private static final int REQUEST_SCAN_QR_START = 903;
     private static final String UTTERANCE_PROMPT_PREFIX = "voice_demo_prompt_";
     private static final String UTTERANCE_MESSAGE_PREFIX = "voice_demo_message_";
 
@@ -88,6 +92,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private NbB2Route currentRoute;
     private NbB2VisualLandmarkStartProvider.Start visualStart;
     private NbB2VisualLandmarkStartProvider landmarkStartProvider;
+    private NbB2QrCodeData qrCodeData;
+    private NbB2QrCode scannedQrStart;
     private List<String> currentInstructions;
     private boolean announceVisualStart;
     private long routePlanningStartedAtMs;
@@ -143,11 +149,13 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 NbB2DestinationData loadedDestinations = new NbB2DestinationRepository().load(this);
                 NbB2GridMap grid = new NbB2GridMapLoader(this).loadGrid();
                 NbB2VisualLandmarkIndex landmarkIndex = new NbB2VisualLandmarkIndexRepository().load(this);
+                NbB2QrCodeData loadedQrCodes = new NbB2QrCodeRepository().load(this);
                 NbB2RoutePlanner loadedPlanner = new NbB2RoutePlanner(new NbB2GridAStar(grid, loadedDestinations));
                 runOnUiThread(() -> {
                     if (destroyed) { loadedPlanner.close(); return; }
                     destinationData = loadedDestinations;
                     routePlanner = loadedPlanner;
+                    qrCodeData = loadedQrCodes;
                     String landmarkId = getIntent().getStringExtra(EXTRA_VISUAL_LANDMARK_ID);
                     landmarkStartProvider = new NbB2VisualLandmarkStartProvider(landmarkIndex);
                     if (landmarkId != null) {
@@ -225,11 +233,16 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
                         "視覺地標", "", visualStart.x, visualStart.y, false);
                 planRouteFromManualStart();
+            } else if (scannedQrStart != null) {
+                selectedStart = new NbB2Destination(scannedQrStart.destinationId, scannedQrStart.name,
+                        "QR 起點", "", scannedQrStart.x, scannedQrStart.y, false);
+                planRouteFromManualStart();
             } else {
                 showStartChoice();
             }
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("掃描")) {
-            openSurroundingsScanner();
+            if (spokenText.toUpperCase(Locale.ROOT).contains("QR")) openQrStartScanner();
+            else openSurroundingsScanner();
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("手動")) {
             stopSpeechAndTts();
             showManualStartPicker();
@@ -239,14 +252,24 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     }
 
     private void showStartChoice() {
+        showStartChoice(true);
+    }
+
+    private void showStartChoice(boolean announceChoice) {
         if (requestedDestination == null) { statusView.setText(R.string.voice_demo_route_failed); return; }
-        promptAndListen(getString(R.string.voice_demo_prompt_start_method), MODE_START_METHOD);
+        if (announceChoice) promptAndListen(getString(R.string.voice_demo_prompt_start_method), MODE_START_METHOD);
+        else {
+            cancelListening();
+            statusView.setText(R.string.voice_demo_start_method_title);
+        }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.voice_demo_start_method_title)
                 .setItems(new String[]{getString(R.string.voice_demo_scan_surroundings),
-                        getString(R.string.voice_demo_manual_start)}, (dialog, which) -> {
+                        getString(R.string.voice_demo_scan_qr_start), getString(R.string.voice_demo_manual_start)}, (dialog, which) -> {
                     stopSpeechAndTts();
-                    if (which == 0) openSurroundingsScanner(); else showManualStartPicker();
+                    if (which == 0) openSurroundingsScanner();
+                    else if (which == 1) openQrStartScanner();
+                    else showManualStartPicker();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -260,6 +283,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 .putExtra(VisualLandmarkScanActivity.EXTRA_SCAN_REQUESTED_AT_MS, requestedAt), REQUEST_SCAN_SURROUNDINGS);
     }
 
+    private void openQrStartScanner() {
+        stopSpeechAndTts();
+        Log.i(TAG, "scan_qr_start_requested");
+        startActivityForResult(new Intent(this, QrScanActivity.class), REQUEST_SCAN_QR_START);
+    }
+
     private void showManualStartPicker() {
         if (destinationData == null || requestedDestination == null) { statusView.setText(R.string.voice_demo_route_failed); return; }
         List<String> labels = new ArrayList<>();
@@ -269,6 +298,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.voice_demo_start_title)
                 .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    visualStart = null;
+                    scannedQrStart = null;
                     selectedStart = destinationData.destinations.get(which);
                     planRouteFromManualStart();
                 })
@@ -318,8 +349,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             Log.i(TAG, "astar_planned start=" + selectedStart.id + " destination=" + route.destination.id
                     + " distance_m=" + route.lengthM + " planning_ms=" + (SystemClock.elapsedRealtime() - routePlanningStartedAtMs));
             instructionIndex = 0;
-            currentInstructions = NbB2LandmarkGuidance.withInitialHeading(route,
-                    visualStart != null ? visualStart.yawDeg : Double.NaN);
+            currentInstructions = NbB2LandmarkGuidance.withInitialHeading(route, selectedStartYawDeg());
             stopDebugPositionSimulation();
             navigationProgress = new NbB2NavigationProgress(route, currentInstructions);
             routeSummaryView.setText(getString(R.string.voice_demo_route_summary, selectedStart.name, selectedStart.id,
@@ -405,12 +435,13 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         navigationProgress = null;
         stopDebugPositionSimulation();
         visualStart = null;
+        scannedQrStart = null;
         selectedStart = null;
         routeCard.setVisibility(View.GONE);
         controlsLayout.setVisibility(View.GONE);
         repeatPromptButton.setVisibility(View.VISIBLE);
         hideNavigationTemplate();
-        openSurroundingsScanner();
+        showStartChoice();
     }
 
     private void showNavigationTemplate() {
@@ -628,6 +659,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         return labels[(int) Math.round(degrees / 45d) % labels.length];
     }
 
+    /** Visual landmarks and QR starts both provide yaw in the shared NB B2 convention. */
+    private double selectedStartYawDeg() {
+        if (scannedQrStart != null) return scannedQrStart.yawDeg;
+        return visualStart == null ? Double.NaN : visualStart.yawDeg;
+    }
+
     private void promptAndListen(String prompt, int mode) {
         cancelListening();
         invalidatePendingPrompt();
@@ -715,6 +752,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     @Override @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SCAN_QR_START) {
+            handleQrStartResult(resultCode, data);
+            return;
+        }
         if (requestCode != REQUEST_SCAN_SURROUNDINGS) return;
         // The scan screen temporarily owns the shared TTS listener; restore ours before any prompt.
         if (ttsReady) configureTtsListener();
@@ -732,10 +773,34 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             showStartChoice();
             return;
         }
+        scannedQrStart = null;
         announceVisualStart = true;
         Log.i(TAG, "scan_result_received landmark=" + visualStart.landmarkId + " x=" + visualStart.x + " y=" + visualStart.y);
         selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
                 "視覺地標", "", visualStart.x, visualStart.y, false);
+        planRouteFromManualStart();
+    }
+
+    private void handleQrStartResult(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null || qrCodeData == null) {
+            Log.i(TAG, "qr_start_not_available result_code=" + resultCode);
+            showStartChoice();
+            return;
+        }
+        String rawPayload = data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE);
+        NbB2QrCode resolved = qrCodeData.resolvePayload(rawPayload);
+        if (resolved == null) {
+            Log.w(TAG, "qr_start_rejected payload=" + rawPayload);
+            showStartChoice(false);
+            speak(getString(R.string.voice_demo_qr_not_navigation));
+            return;
+        }
+        visualStart = null;
+        scannedQrStart = resolved;
+        selectedStart = new NbB2Destination(resolved.destinationId, resolved.name,
+                "QR 起點", "", resolved.x, resolved.y, false);
+        Log.i(TAG, "qr_start_received code=" + resolved.code + " destination=" + resolved.destinationId
+                + " x=" + resolved.x + " y=" + resolved.y + " yaw=" + resolved.yawDeg);
         planRouteFromManualStart();
     }
 

@@ -49,7 +49,9 @@
     <string name="voice_demo_start_method_title">選擇起點方式</string>
     <string name="voice_demo_scan_surroundings">掃描周圍</string>
     <string name="voice_demo_manual_start">手動選擇起點</string>
-    <string name="voice_demo_prompt_start_method">請說「掃描周圍」或「手動選擇起點」。</string>
+    <string name="voice_demo_prompt_start_method">請說「掃描周圍」、「掃描 QR」或「手動選擇起點」。</string>
+    <string name="voice_demo_scan_qr_start">掃描導航 QR code</string>
+    <string name="voice_demo_qr_not_navigation">這不是導航用的 QR code。</string>
     <string name="landmark_scan_title">掃描周圍</string>
     <string name="landmark_scan_preview_description">後鏡頭預覽，用於辨識 NB B2 視覺地標</string>
     <string name="landmark_scan_loading">正在載入 NB B2 視覺地標資料…</string>
