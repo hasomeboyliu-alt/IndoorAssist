@@ -42,4 +42,14 @@
     <color name="blind_return_background">#FFFFFF</color>
     <color name="blind_return_pressed">#E8F1F8</color>
     <color name="blind_ar_muted">#C6D5E3</color>
+    <color name="nav_bg">#101A2E</color>
+    <color name="nav_card">#1C2940</color>
+    <color name="nav_card_border">#34445E</color>
+    <color name="nav_teal">#1B6B67</color>
+    <color name="nav_turn">#F5C542</color>
+    <color name="nav_warn">#F2A900</color>
+    <color name="nav_warn_bg">#2A2213</color>
+    <color name="nav_primary_btn">#A8C5EC</color>
+    <color name="nav_primary_btn_text">#0E1F38</color>
+    <color name="nav_text_muted">#B6C2D3</color>
 </resources>
