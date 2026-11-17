@@ -106,6 +106,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private NavScreenRenderer navRenderer;
     private boolean navigationTemplateVisible;
     private boolean qrScanStartedFromDirectButton;
+    private boolean startNavigationImmediatelyAfterPlanning;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -239,6 +240,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             } else if (scannedQrStart != null) {
                 selectedStart = new NbB2Destination(scannedQrStart.destinationId, scannedQrStart.name,
                         "QR 起點", "", scannedQrStart.x, scannedQrStart.y, false);
+                startNavigationImmediatelyAfterPlanning = true;
                 planRouteFromManualStart();
             } else {
                 showStartChoice();
@@ -305,6 +307,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                     visualStart = null;
                     scannedQrStart = null;
+                    startNavigationImmediatelyAfterPlanning = false;
                     selectedStart = destinationData.destinations.get(which);
                     planRouteFromManualStart();
                 })
@@ -367,7 +370,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             repeatPromptButton.setVisibility(View.GONE);
             statusView.setText(R.string.voice_demo_navigation_started);
             showNavigationTemplate();
-            renderLocatedState(direction);
+            if (startNavigationImmediatelyAfterPlanning) {
+                startNavigationImmediatelyAfterPlanning = false;
+                renderInstructionState();
+            } else renderLocatedState(direction);
             announceVisualStart = false;
         });
     }
@@ -441,6 +447,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         stopDebugPositionSimulation();
         visualStart = null;
         scannedQrStart = null;
+        startNavigationImmediatelyAfterPlanning = false;
         selectedStart = null;
         routeCard.setVisibility(View.GONE);
         controlsLayout.setVisibility(View.GONE);
@@ -780,6 +787,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             return;
         }
         scannedQrStart = null;
+        startNavigationImmediatelyAfterPlanning = false;
         announceVisualStart = true;
         Log.i(TAG, "scan_result_received landmark=" + visualStart.landmarkId + " x=" + visualStart.x + " y=" + visualStart.y);
         selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
@@ -806,7 +814,11 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 "QR 起點", "", resolved.x, resolved.y, false);
         Log.i(TAG, "qr_start_received code=" + resolved.code + " destination=" + resolved.destinationId
                 + " x=" + resolved.x + " y=" + resolved.y + " yaw=" + resolved.yawDeg);
-        if (requestedDestination != null) planRouteFromManualStart();
+        if (requestedDestination != null) {
+            // A QR code supplies a confirmed yaw, so it can begin the first route segment directly.
+            startNavigationImmediatelyAfterPlanning = true;
+            planRouteFromManualStart();
+        }
         else promptAndListen(getString(R.string.voice_demo_prompt_destination_after_qr, resolved.name), MODE_DESTINATION);
     }
 
