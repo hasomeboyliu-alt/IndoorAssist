@@ -36,7 +36,8 @@
     <string name="voice_demo_repeat_prompt_description">重播目前語音提示，播完後重新開始收音</string>
     <string name="voice_demo_no_speech">沒有收到語音。請按「重播提示／再說一次」後回答。</string>
     <string name="voice_demo_tts_unavailable">語音提示暫時無法播放。請按「重播提示／再說一次」重試。</string>
-    <string name="voice_demo_prompt_confirmation">你要去%1$s，對嗎？說開始導航出發，或說出其他地點。</string>
+    <string name="voice_demo_prompt_confirmation">你要去%1$s，對嗎？說「開始導航」出發。</string>
+    <string name="voice_demo_confirmation_only_instruction">請說「開始導航」出發，或說「重新選擇」。</string>
     <string name="voice_demo_notice">請先選擇目的地，再確認目前位置。</string>
     <string name="voice_demo_navigation_started">正在選擇手動起點…</string>
     <string name="voice_demo_try_again">沒有聽清楚，請再說一次。</string>

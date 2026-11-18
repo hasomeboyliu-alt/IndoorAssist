@@ -3,6 +3,7 @@ package com.example.indoorassist.vision;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.util.Log;
 
 import org.tensorflow.lite.Interpreter;
 
@@ -17,16 +18,29 @@ import java.util.List;
 
 /** Local-only TFLite classification model used from the advanced landmark screen. */
 public final class LandmarkClassifier implements AutoCloseable {
+    private static final String TAG = "LandmarkCls";
     public static final String MODEL_ASSET = "landmark_cls.tflite";
     public static final String LABELS_ASSET = "landmark_labels.txt";
     private Interpreter interpreter;
     private List<String> labels = Collections.emptyList();
     private boolean nchw;
+    private int[] inputShape = new int[0];
+    private int[] outputShape = new int[0];
+    private String inputDataType = "";
+    private String outputDataType = "";
 
     public void load(Context context) throws Exception {
         ByteBuffer model = readAsset(context, MODEL_ASSET);
         interpreter = new Interpreter(model, new Interpreter.Options().setNumThreads(2));
         int[] shape = interpreter.getInputTensor(0).shape();
+        inputShape = shape.clone();
+        outputShape = interpreter.getOutputTensor(0).shape().clone();
+        inputDataType = interpreter.getInputTensor(0).dataType().name();
+        outputDataType = interpreter.getOutputTensor(0).dataType().name();
+        if (!"FLOAT32".equals(inputDataType) || !"FLOAT32".equals(outputDataType)) {
+            throw new IllegalArgumentException("分類模型必須使用 float32 tensor：input="
+                    + inputDataType + " output=" + outputDataType);
+        }
         if (shape.length != 4 || shape[0] != 1 || shape[2] != 224 || shape[3] != 3) {
             if (!(shape.length == 4 && shape[0] == 1 && shape[1] == 3 && shape[2] == 224 && shape[3] == 224)) {
                 throw new IllegalArgumentException("不支援的模型輸入 shape：" + java.util.Arrays.toString(shape));
@@ -34,8 +48,11 @@ public final class LandmarkClassifier implements AutoCloseable {
             nchw = true;
         }
         labels = readLines(context, LABELS_ASSET);
-        int classes = interpreter.getOutputTensor(0).shape()[1];
+        int classes = outputShape.length > 1 ? outputShape[1] : -1;
         if (classes != labels.size()) throw new IllegalArgumentException("模型輸出類別數與 labels.txt 不一致：" + classes + " / " + labels.size());
+        Log.d(TAG, "model_structure input=" + java.util.Arrays.toString(inputShape)
+                + " input_dtype=" + inputDataType + " output=" + java.util.Arrays.toString(outputShape)
+                + " output_dtype=" + outputDataType + " labels=" + labels.size());
     }
 
     public Result classifyJpeg(byte[] jpeg) throws Exception {
@@ -63,6 +80,11 @@ public final class LandmarkClassifier implements AutoCloseable {
 
     public List<String> labels() { return labels; }
     public boolean isNchw() { return nchw; }
+    public String modelInfo() {
+        return "input=" + java.util.Arrays.toString(inputShape) + " input_dtype=" + inputDataType
+                + " output=" + java.util.Arrays.toString(outputShape) + " output_dtype=" + outputDataType
+                + " labels=" + labels.size();
+    }
     @Override public void close() { if (interpreter != null) { interpreter.close(); interpreter = null; } }
 
     private static ByteBuffer readAsset(Context context, String path) throws Exception {

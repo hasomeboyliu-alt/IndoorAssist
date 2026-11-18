@@ -27,22 +27,19 @@ import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
 import com.example.indoorassist.speech.TtsManager;
-import com.example.indoorassist.vision.VisualLandmarkDecisionPolicy;
-import com.example.indoorassist.vision.VisualLandmarkMatcher;
 import com.example.indoorassist.vision.LandmarkClassifier;
 import com.example.indoorassist.vision.LandmarkClassificationPolicy;
 
 import java.io.ByteArrayOutputStream;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * On-device-only surroundings scan. Preview frames are throttled, encoded in memory for ORB,
- * matched on a single worker, and immediately discarded; no frame is persisted or uploaded.
+ * On-device-only surroundings scan. Preview frames are throttled, classified on one worker, and
+ * immediately discarded; no frame is persisted or uploaded. The retained ORB matcher belongs to
+ * the separate landmark-recognition feature and is not invoked by this navigation scan.
  */
 @SuppressWarnings("deprecation")
 public final class VisualLandmarkScanActivity extends AppCompatActivity implements SurfaceHolder.Callback {
@@ -55,11 +52,9 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     private static final long SCAN_TIMEOUT_MS = 30_000L;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final VisualLandmarkMatcher matcher = new VisualLandmarkMatcher();
     private final LandmarkClassifier classifier = new LandmarkClassifier();
     private final LandmarkClassificationPolicy.ConsecutiveTracker classifierTracker = new LandmarkClassificationPolicy.ConsecutiveTracker();
     private final TtsManager tts = TtsManager.getInstance();
-    private final List<String> consecutiveIds = new ArrayList<>();
     private final Map<String, Integer> rejectionCounts = new HashMap<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private SurfaceHolder surfaceHolder;
@@ -98,12 +93,8 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         statusView.setText(R.string.landmark_scan_loading);
         worker.execute(() -> {
             try {
-                VisualLandmarkMatcher.LoadSummary summary = matcher.load(getApplicationContext());
-                Log.i(TAG, "reference_ready cache_hit=" + summary.cacheHit + " points=" + summary.pointCount
-                        + " photos=" + summary.photoCount + " load_ms=" + summary.loadElapsedMs
-                        + " asset_read_ms=" + summary.assetReadMs + " decode_ms=" + summary.bitmapDecodeMs
-                        + " orb_ms=" + summary.orbFeatureMs);
                 classifier.load(getApplicationContext());
+                Log.d("LandmarkCls", "model_loaded " + classifier.modelInfo());
                 NbB2VisualLandmarkIndex index = new NbB2VisualLandmarkIndexRepository().load(getApplicationContext());
                 startProvider = new NbB2VisualLandmarkStartProvider(index);
                 matcherReady = true;
@@ -158,44 +149,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         return output.toByteArray();
     }
 
-    private void handleResult(VisualLandmarkMatcher.MatchResult result) {
-        if (scanPaused || resultDelivered || isFinishing()) return;
-        Log.d(TAG, "analysis_result total_ms=" + result.totalMs + " decode_ms=" + result.queryDecodeMs
-                + " orb_ms=" + result.queryOrbMs + " compare_ms=" + result.comparisonMs
-                + " first=" + (result.first == null ? "-" : result.first.landmarkId)
-                + " second=" + (result.second == null ? "-" : result.second.landmarkId)
-                + " accepted=" + result.frameAccepted + " reason=" + result.rejectionReason);
-        if (!result.frameAccepted || result.first == null) {
-            recordRejection(result.rejectionReason);
-            resetEvidence(getString(R.string.landmark_scan_unconfirmed));
-            return;
-        }
-        NbB2VisualLandmarkStartProvider.Start start = startProvider.resolve(result.first.landmarkId,
-                result.first.hasReferenceYaw() ? result.first.referenceYawDeg : Double.NaN);
-        if (!start.available) {
-            recordRejection("index_not_allowed:" + result.first.landmarkId);
-            resetEvidence(getString(R.string.landmark_scan_start_not_allowed, result.first.landmarkId));
-            return;
-        }
-        if (consecutiveIds.isEmpty() || consecutiveIds.get(0).equals(result.first.landmarkId)) {
-            consecutiveIds.add(result.first.landmarkId);
-        } else {
-            consecutiveIds.clear();
-            consecutiveIds.add(result.first.landmarkId);
-        }
-        statusView.setText(getString(R.string.landmark_scan_progress, consecutiveIds.size(), REQUIRED_STABLE_ANALYSES));
-        progressBadgeView.setText("視覺地標 " + consecutiveIds.size() + "/" + REQUIRED_STABLE_ANALYSES);
-        Log.d(TAG, "stable_evidence landmark=" + result.first.landmarkId + " count=" + consecutiveIds.size()
-                + " reset_reasons=" + rejectionCounts);
-        if (consecutiveIds.size() < REQUIRED_STABLE_ANALYSES) return;
-        scanPaused = true;
-        pendingStart = start;
-        candidateView.setText(getString(R.string.landmark_scan_candidate, start.landmarkId, start.x, start.y));
-        Log.i(TAG, "third_stable_frame landmark=" + start.landmarkId + " x=" + start.x + " y=" + start.y);
-        returnStartOnce();
-    }
-
-    /** New classifier result gate; it never changes the retained ORB matcher implementation. */
+    /** Classifier result gate; the retained ORB matcher is intentionally not called here. */
     private void handleClassifierResult(LandmarkClassifier.Result result) {
         if (scanPaused || resultDelivered || isFinishing()) return;
         LandmarkClassifier.Candidate candidate = result.first();
@@ -204,6 +158,10 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         boolean accepted = candidate != null && start != null && LandmarkClassificationPolicy.frameAccepted(
                 candidate.label, candidate.probability, result.margin, start.available);
         int count = classifierTracker.accept(candidate == null ? null : candidate.label, accepted);
+        Log.d("LandmarkCls", "top1=" + (candidate == null ? "-" : candidate.label)
+                + " conf=" + (candidate == null ? 0f : candidate.probability)
+                + " margin=" + result.margin + " consecutive=" + count + "/" + REQUIRED_STABLE_ANALYSES
+                + " accepted=" + accepted + " inference_ms=" + result.inferenceMs);
         if (!accepted) {
             recordRejection(candidate == null ? "classifier_no_candidate" : "classifier_rejected");
             resetEvidence(getString(R.string.landmark_scan_unconfirmed));
@@ -221,7 +179,6 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     }
 
     private void resetEvidence(String message) {
-        consecutiveIds.clear();
         classifierTracker.reset();
         if (progressBadgeView != null) progressBadgeView.setText("視覺地標 0/" + REQUIRED_STABLE_ANALYSES);
         pendingStart = null;
@@ -310,7 +267,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) { surfaceReady = false; releaseCamera(); }
     @Override protected void onResume() { super.onResume(); ensureCameraPermission(); }
     @Override protected void onPause() { releaseCamera(); super.onPause(); }
-    @Override protected void onDestroy() { mainHandler.removeCallbacksAndMessages(null); tts.stop(); tts.release(this); matcher.close(); classifier.close(); worker.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { mainHandler.removeCallbacksAndMessages(null); tts.stop(); tts.release(this); classifier.close(); worker.shutdownNow(); super.onDestroy(); }
     private void releaseCamera() { if (camera == null) return; camera.setPreviewCallback(null); try { camera.stopPreview(); } catch (RuntimeException ignored) { } camera.release(); camera = null; }
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);

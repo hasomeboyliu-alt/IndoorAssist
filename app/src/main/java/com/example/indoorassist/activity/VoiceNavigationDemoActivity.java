@@ -49,7 +49,7 @@ import com.example.indoorassist.navigation.ui.NavScreenModel;
 import com.example.indoorassist.navigation.ui.NavScreenRenderer;
 import com.example.indoorassist.navigation.ui.NavUiState;
 import com.example.indoorassist.speech.TtsManager;
-import com.example.indoorassist.vision.VisualLandmarkMatcher;
+import com.example.indoorassist.speech.VoiceRecognitionGate;
 import com.example.indoorassist.vision.LandmarkClassificationPolicy;
 import com.google.android.material.button.MaterialButton;
 
@@ -83,6 +83,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private final ExecutorService loadingExecutor = Executors.newSingleThreadExecutor();
     private final Handler progressHandler = new Handler(Looper.getMainLooper());
     private final NbB2DestinationResolver destinationResolver = new NbB2DestinationResolver();
+    private final VoiceRecognitionGate voiceRecognitionGate = new VoiceRecognitionGate();
     private TextView statusView, routeSummaryView, directionView, instructionView;
     private View routeCard, replayButton, nextButton, repeatPromptButton, inputContent, navigationTemplate;
     private LinearLayout controlsLayout, destinationMenuLayout, destinationSections;
@@ -147,7 +148,6 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         findViewById(R.id.button_voice_demo_confirm_start).setOnClickListener(view -> {
             if (requestedDestination != null) openSurroundingsScanner();
         });
-        findViewById(R.id.button_voice_demo_scan_qr).setOnClickListener(view -> openQrStartScanner(true));
         findViewById(R.id.button_voice_demo_menu_relocate).setOnClickListener(view -> rescanStart());
         findViewById(R.id.button_voice_demo_end).setOnClickListener(view -> endNavigation());
         findViewById(R.id.button_voice_demo_rescan).setOnClickListener(view -> rescanStart());
@@ -196,8 +196,6 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                     mapReady = true;
                     beginDestinationFlowWhenReady();
                 });
-                Log.i(TAG, "visual_reference_prewarm_queued");
-                VisualLandmarkMatcher.prewarm(getApplicationContext());
             } catch (Exception error) {
                 runOnUiThread(() -> statusView.setText(getString(R.string.voice_demo_map_load_failed,
                         readableError(error))));
@@ -261,10 +259,18 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             @Override public void onEndOfSpeech() { listening = false; }
             @Override public void onError(int error) {
                 listening = false;
+                if (!voiceRecognitionGate.mayStartListening()) return;
                 if (listeningMode == MODE_NAVIGATION) scheduleNavigationCommandListening(); else showSpeechRetry();
             }
             @Override public void onResults(Bundle results) {
                 listening = false;
+                long now = SystemClock.elapsedRealtime();
+                if (!voiceRecognitionGate.acceptsResult(now)) {
+                    long remaining = voiceRecognitionGate.remainingGuardMs(now);
+                    Log.d(TAG, "speech_result_ignored guard_ms_remaining=" + remaining);
+                    progressHandler.postDelayed(VoiceNavigationDemoActivity.this::startListening, remaining);
+                    return;
+                }
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches == null || matches.isEmpty()) {
                     if (listeningMode == MODE_NAVIGATION) scheduleNavigationCommandListening(); else showSpeechRetry();
@@ -298,7 +304,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 promptAndListen(getString(R.string.voice_demo_prompt_confirmation, requestedDestination.requestedName), MODE_CONFIRMATION);
             }
             findViewById(R.id.button_voice_demo_confirm_start).setVisibility(View.VISIBLE);
-        } else if (spokenText.contains("開始")) {
+            return;
+        }
+        if (listeningMode == MODE_CONFIRMATION) {
+            if (spokenText.contains("開始導航") || spokenText.contains("出發")) {
             findViewById(R.id.button_voice_demo_confirm_start).setVisibility(View.GONE);
             stopSpeechAndTts();
             if (visualStart != null) {
@@ -314,7 +323,17 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 // Default to hands-free visual localization; companion controls appear only after timeout.
                 openSurroundingsScanner();
             }
-        } else if (listeningMode == MODE_START_METHOD && spokenText.contains("掃描")) {
+            } else if (spokenText.contains("不是") || spokenText.contains("不對")
+                    || spokenText.contains("重新選擇") || spokenText.contains("取消")) {
+                requestedDestination = null;
+                findViewById(R.id.button_voice_demo_confirm_start).setVisibility(View.GONE);
+                promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
+            } else {
+                promptAndListen(getString(R.string.voice_demo_confirmation_only_instruction), MODE_CONFIRMATION);
+            }
+            return;
+        }
+        if (listeningMode == MODE_START_METHOD && spokenText.contains("掃描")) {
             if (spokenText.toUpperCase(Locale.ROOT).contains("QR")) openQrStartScanner(false);
             else openSurroundingsScanner();
         } else if (listeningMode == MODE_START_METHOD && spokenText.contains("手動")) {
@@ -931,12 +950,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void startListening() {
         if (speechRecognizer == null || listening || isFinishing() || destroyed
+                || !voiceRecognitionGate.mayStartListening()
                 || ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) return;
         Intent recognizerIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         recognizerIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         recognizerIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.TAIWAN.toLanguageTag());
         recognizerIntent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        voiceRecognitionGate.onListeningStarted(SystemClock.elapsedRealtime());
         speechRecognizer.startListening(recognizerIntent);
     }
 
@@ -956,8 +977,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         awaitingStopConfirmation = true;
         progressHandler.removeCallbacks(stopConfirmTimeout);
         progressHandler.postDelayed(stopConfirmTimeout, STOP_CONFIRM_TIMEOUT_MS);
-        speak("確定要結束導航嗎？請說確定。");
-        scheduleNavigationCommandListening();
+        promptAndListen("確定要結束導航嗎？請說確定。", MODE_NAVIGATION);
     }
 
     private void scheduleNavigationCommandListening() {
@@ -986,6 +1006,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         pendingQrRescanUtteranceId = null;
         pendingDestinationPlanUtteranceId = null;
         ttsManager.stop();
+        voiceRecognitionGate.onTtsFinished();
     }
 
     private void invalidatePendingPrompt() {
@@ -1153,8 +1174,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void configureTtsListener() {
         ttsManager.setProgressListener(this, new UtteranceProgressListener() {
-            @Override public void onStart(String utteranceId) { }
+            @Override public void onStart(String utteranceId) {
+                voiceRecognitionGate.onTtsStarted();
+                runOnUiThread(VoiceNavigationDemoActivity.this::cancelListening);
+            }
             @Override public void onDone(String utteranceId) {
+                voiceRecognitionGate.onTtsFinished();
                 if (utteranceId.equals(activePromptUtteranceId) && promptAwaitingCompletion) {
                     invalidatePendingPrompt();
                     runOnUiThread(VoiceNavigationDemoActivity.this::startListening);
@@ -1169,6 +1194,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 }
             }
             @Override public void onError(String utteranceId) {
+                voiceRecognitionGate.onTtsFinished();
                 if (utteranceId.equals(pendingQrRescanUtteranceId)) {
                     pendingQrRescanUtteranceId = null;
                     runOnUiThread(() -> openQrStartScanner(qrScanStartedFromDirectButton));
