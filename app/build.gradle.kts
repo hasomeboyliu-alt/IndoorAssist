@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.arcore)
     implementation(libs.code.scanner)
     implementation(libs.opencv)
+    implementation(libs.tflite)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

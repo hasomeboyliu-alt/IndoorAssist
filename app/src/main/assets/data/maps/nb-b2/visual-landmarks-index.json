@@ -1,7 +1,7 @@
 {
   "map_id": "nb-b2",
   "coordinate_system": "與 destinations-confirmed.json 相同：公尺，原點北牆與西牆交角，x 向東、y 向南；yaw 0 = 北（-y），順時針",
-  "count": 24,
+  "count": 34,
   "landmarks": [
     {
       "landmark_id": "P001",
@@ -266,6 +266,16 @@
       "nearest_destination": "西側樓梯入口",
       "nearest_destination_m": 4.31,
       "photo_count": 24
-    }
+    },
+    {"landmark_id":"P031","x":65.8,"y":3.4,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P032","x":68.2,"y":1.8,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P033","x":77.5,"y":0.1,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P034","x":50.5,"y":9.5,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P035","x":6.8,"y":5.4,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P036","x":84.8,"y":5.3,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P037","x":25.2,"y":12.6,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P038","x":40.1,"y":9.8,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P039","x":29.9,"y":5.8,"yaw":null,"status":"ok","issue":null},
+    {"landmark_id":"P040","x":20.4,"y":8.9,"yaw":null,"status":"ok","issue":null}
   ]
 }

@@ -52,18 +52,24 @@ public class NbB2VisualLandmarkStartTest {
         }
     }
 
-    @Test public void indexHasExactlyTwoBlockedStarts() {
-        assertEquals(24, index.entries.size());
+    @Test public void legacyIndexHasExactlyTwoBlockedStartsAndClassifierPointsArePresent() {
+        assertEquals(34, index.entries.size());
         Set<String> needsFix = new HashSet<>();
-        for (NbB2VisualLandmarkIndex.Entry entry : index.entries) if (!entry.isNavigationStartAllowed()) needsFix.add(entry.landmarkId);
+        Set<String> classifierPoints = new HashSet<>();
+        for (NbB2VisualLandmarkIndex.Entry entry : index.entries) {
+            if (entry.landmarkId.compareTo("P031") >= 0) classifierPoints.add(entry.landmarkId);
+            else if (!entry.isNavigationStartAllowed()) needsFix.add(entry.landmarkId);
+        }
         assertEquals(new HashSet<>(java.util.Arrays.asList("P002", "P020")), needsFix);
+        assertEquals(new HashSet<>(java.util.Arrays.asList("P031", "P032", "P033", "P034", "P035", "P036", "P037", "P038", "P039", "P040")), classifierPoints);
         assertFalse(starts.resolve("P002", 0d).available);
         assertFalse(starts.resolve("P020", 0d).available);
     }
 
-    @Test public void everyAllowedLandmarkCanRouteToNearestElevator() throws Exception {
+    @Test public void everyLegacyAllowedLandmarkCanRouteToNearestElevator() throws Exception {
         int allowed = 0;
         for (NbB2VisualLandmarkIndex.Entry entry : index.entries) {
+            if (entry.landmarkId.compareTo("P031") >= 0) continue; // v2 classifier points are not navigation-enabled yet.
             NbB2VisualLandmarkStartProvider.Start start = starts.resolve(entry.landmarkId, 0d);
             if (!start.available) continue;
             allowed++;

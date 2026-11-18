@@ -1,0 +1,37 @@
+package com.example.indoorassist.vision;
+
+import java.util.List;
+
+/** Conservative acceptance gate for the unvalidated classifier model. */
+public final class LandmarkClassificationPolicy {
+    public static final float CONF_MIN = 0.80f;
+    public static final float MARGIN_MIN = 0.30f;
+    public static final int CONSECUTIVE = 3;
+    /** Must remain false until the dedicated flow-v2 field-validation change. */
+    public static final boolean VISUAL_LANDMARK_ENABLED_IN_NAV = false;
+
+    private LandmarkClassificationPolicy() { }
+
+    public static boolean frameAccepted(String label, float confidence, float margin, boolean existsInIndex) {
+        return label != null && !"other".equalsIgnoreCase(label) && existsInIndex
+                && confidence >= CONF_MIN && margin >= MARGIN_MIN;
+    }
+
+    public static final class ConsecutiveTracker {
+        private String label;
+        private int count;
+        public int accept(String candidate, boolean accepted) {
+            if (!accepted) { label = null; count = 0; return count; }
+            if (!candidate.equals(label)) { label = candidate; count = 1; }
+            else count++;
+            return count;
+        }
+        public boolean confirmed() { return count >= CONSECUTIVE; }
+        public String label() { return label; }
+        public void reset() { label = null; count = 0; }
+    }
+
+    public static boolean labelsPreserveOrder(List<String> labels, String first, String last) {
+        return !labels.isEmpty() && first.equals(labels.get(0)) && last.equals(labels.get(labels.size() - 1));
+    }
+}

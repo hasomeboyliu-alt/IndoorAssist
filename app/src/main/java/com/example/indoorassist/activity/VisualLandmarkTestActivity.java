@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat;
 import com.example.indoorassist.R;
 import com.example.indoorassist.vision.VisualLandmarkDecisionPolicy;
 import com.example.indoorassist.vision.VisualLandmarkMatcher;
+import com.example.indoorassist.vision.LandmarkClassifier;
+import com.example.indoorassist.vision.LandmarkClassificationPolicy;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
@@ -33,6 +35,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -46,12 +49,16 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final VisualLandmarkMatcher matcher = new VisualLandmarkMatcher();
+    private final LandmarkClassifier classifier = new LandmarkClassifier();
+    private final LandmarkClassificationPolicy.ConsecutiveTracker classifierTracker = new LandmarkClassificationPolicy.ConsecutiveTracker();
     private final List<VisualLandmarkMatcher.MatchResult> burstResults = new ArrayList<>();
+    private final List<LandmarkClassifier.Result> classifierResults = new ArrayList<>();
     private SurfaceHolder surfaceHolder;
     private Camera camera;
     private Button captureButton, useAsNavigationStartButton;
     private Spinner actualPointSpinner;
     private TextView loadedText, positionText, firstCandidateText, secondCandidateText, elapsedText, statusText, debugText, statisticsText;
+    private TextView classifierTop3Text, classifierProgressText, classifierResultText, classifierReportText;
     private boolean surfaceReady, matcherReady, captureInProgress;
     private int completedFrames;
     private long burstStartedAt;
@@ -74,6 +81,10 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
         statusText = findViewById(R.id.text_visual_landmark_status);
         debugText = findViewById(R.id.text_visual_landmark_debug);
         statisticsText = findViewById(R.id.text_visual_landmark_statistics);
+        classifierTop3Text = findViewById(R.id.text_landmark_classifier_top3);
+        classifierProgressText = findViewById(R.id.text_landmark_classifier_progress);
+        classifierResultText = findViewById(R.id.text_landmark_classifier_result);
+        classifierReportText = findViewById(R.id.text_landmark_classifier_report);
         captureButton.setEnabled(false);
         useAsNavigationStartButton.setEnabled(false);
         useAsNavigationStartButton.setOnClickListener(view -> openVoiceDemoFromAcceptedStart());
@@ -91,11 +102,14 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
         worker.execute(() -> {
             try {
                 VisualLandmarkMatcher.LoadSummary summary = matcher.load(getApplicationContext());
+                classifier.load(getApplicationContext());
                 NbB2VisualLandmarkIndex index = new NbB2VisualLandmarkIndexRepository().load(getApplicationContext());
                 runOnUiThread(() -> {
                     matcherReady = true;
                     visualLandmarkStartProvider = new NbB2VisualLandmarkStartProvider(index);
-                    loadedText.setText(getString(R.string.visual_landmark_loaded, summary.pointCount, summary.photoCount));
+                    loadedText.setText(getString(R.string.visual_landmark_loaded, summary.pointCount, summary.photoCount)
+                            + "\n" + getString(R.string.landmark_classifier_loaded, classifier.labels().size(), classifier.isNchw() ? "NCHW" : "NHWC"));
+                    classifierReportText.setText(getString(R.string.landmark_classifier_report, readModelReport()));
                     loadActualPointChoices(summary.landmarks);
                     if (!summary.warnings.isEmpty()) {
                         debugText.setText(getString(R.string.visual_landmark_library_warnings, String.join("；", summary.warnings)));
@@ -124,11 +138,16 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
         useAsNavigationStartButton.setEnabled(false);
         completedFrames = 0;
         burstResults.clear();
+        classifierResults.clear();
+        classifierTracker.reset();
         burstStartedAt = SystemClock.elapsedRealtime();
         clearEstimatedPosition();
         firstCandidateText.setText(R.string.visual_landmark_first_waiting);
         secondCandidateText.setText(R.string.visual_landmark_second_waiting);
         debugText.setText("");
+        classifierTop3Text.setText(R.string.landmark_classifier_waiting);
+        classifierProgressText.setText(getString(R.string.landmark_classifier_progress, 0, LandmarkClassificationPolicy.CONSECUTIVE));
+        classifierResultText.setText(R.string.landmark_classifier_not_confirmed);
         statusText.setText(getString(R.string.visual_landmark_burst_start, VisualLandmarkDecisionPolicy.REQUIRED_CONSECUTIVE_FRAMES));
         updateCaptureAvailability();
         captureBurstFrame(0);
@@ -152,15 +171,18 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
     private void matchFrame(int index, byte[] jpeg) {
         try {
             VisualLandmarkMatcher.MatchResult result = matcher.match(jpeg);
-            runOnUiThread(() -> onFrameMatched(index, result));
+            LandmarkClassifier.Result classification = classifier.classifyJpeg(jpeg);
+            runOnUiThread(() -> onFrameMatched(index, result, classification));
         } catch (Exception exception) {
             runOnUiThread(() -> finishBurstWithError(getString(R.string.visual_landmark_match_error, messageOf(exception))));
         }
     }
 
-    private void onFrameMatched(int index, VisualLandmarkMatcher.MatchResult result) {
+    private void onFrameMatched(int index, VisualLandmarkMatcher.MatchResult result, LandmarkClassifier.Result classification) {
         if (!captureInProgress) return;
         burstResults.add(result);
+        classifierResults.add(classification);
+        updateClassifierUi(classification);
         completedFrames++;
         statusText.setText(getString(R.string.visual_landmark_burst_progress, completedFrames,
                 VisualLandmarkDecisionPolicy.REQUIRED_CONSECUTIVE_FRAMES));
@@ -170,6 +192,7 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
     private void finishBurst() {
         long elapsedMs = SystemClock.elapsedRealtime() - burstStartedAt;
         VisualLandmarkMatcher.MatchResult finalFrame = burstResults.get(burstResults.size() - 1);
+        LandmarkClassifier.Result finalClassification = classifierResults.get(classifierResults.size() - 1);
         List<String> candidateIds = new ArrayList<>();
         boolean everyFrameAccepted = true;
         List<String> reasons = new ArrayList<>();
@@ -199,6 +222,7 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
             statusText.setText(R.string.visual_landmark_unconfirmed);
         }
         recordResult(finalFrame, elapsedMs, accepted, reason, candidateIds);
+        updateClassifierFinalResult(finalClassification);
         captureInProgress = false;
         updateCaptureAvailability();
     }
@@ -257,6 +281,50 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
 
     private String displayMapId(String mapId) {
         return "nb_b2".equalsIgnoreCase(mapId) ? "NB B2" : mapId;
+    }
+
+    private void updateClassifierUi(LandmarkClassifier.Result result) {
+        LandmarkClassifier.Candidate first = result.first();
+        boolean indexed = first != null && visualLandmarkStartProvider != null
+                && visualLandmarkStartProvider.resolve(first.label, Double.NaN).available;
+        boolean frameAccepted = first != null && LandmarkClassificationPolicy.frameAccepted(first.label,
+                first.probability, result.margin, indexed);
+        int consecutive = classifierTracker.accept(first == null ? null : first.label, frameAccepted);
+        classifierTop3Text.setText(getString(R.string.landmark_classifier_top3, topLabels(result)));
+        classifierProgressText.setText(getString(R.string.landmark_classifier_progress, consecutive,
+                LandmarkClassificationPolicy.CONSECUTIVE));
+        classifierResultText.setText(frameAccepted ? getString(R.string.landmark_classifier_frame_accepted)
+                : getString(R.string.landmark_classifier_not_confirmed));
+    }
+
+    private void updateClassifierFinalResult(LandmarkClassifier.Result result) {
+        LandmarkClassifier.Candidate first = result.first();
+        if (!classifierTracker.confirmed() || first == null) return;
+        NbB2VisualLandmarkStartProvider.Start start = visualLandmarkStartProvider.resolve(first.label, Double.NaN);
+        if (!start.available) return;
+        classifierResultText.setText(getString(R.string.landmark_classifier_confirmed, first.label, start.x, start.y,
+                result.inferenceMs));
+    }
+
+    private String topLabels(LandmarkClassifier.Result result) {
+        StringBuilder text = new StringBuilder();
+        int limit = Math.min(3, result.top.size());
+        for (int i = 0; i < limit; i++) {
+            LandmarkClassifier.Candidate item = result.top.get(i);
+            if (i > 0) text.append("\n");
+            text.append(i + 1).append(". ").append(item.label).append(" ")
+                    .append(String.format(java.util.Locale.US, "%.3f", item.probability));
+        }
+        text.append("\nmargin ").append(String.format(java.util.Locale.US, "%.3f", result.margin));
+        return text.toString();
+    }
+
+    private String readModelReport() {
+        try (java.io.InputStream input = getAssets().open("report.json"); java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[1024]; int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception error) { return getString(R.string.landmark_classifier_report_unavailable); }
     }
 
     private void recordResult(VisualLandmarkMatcher.MatchResult result, long elapsedMs, boolean accepted,
@@ -338,7 +406,7 @@ public final class VisualLandmarkTestActivity extends AppCompatActivity implemen
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) { surfaceReady = false; releaseCamera(); }
     @Override protected void onResume() { super.onResume(); ensureCameraPermission(); }
     @Override protected void onPause() { mainHandler.removeCallbacksAndMessages(null); releaseCamera(); super.onPause(); }
-    @Override protected void onDestroy() { matcher.close(); worker.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { matcher.close(); classifier.close(); worker.shutdownNow(); super.onDestroy(); }
     private void ensureCameraPermission() { if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openBackCameraIfReady(); else ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST); }
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);

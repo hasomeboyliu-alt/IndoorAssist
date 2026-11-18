@@ -113,6 +113,47 @@
                 android:textColor="@color/indoor_text_secondary" />
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/landmark_classifier_title"
+                android:textColor="@color/indoor_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_landmark_classifier_top3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:contentDescription="@string/landmark_classifier_title"
+                android:textColor="@color/indoor_text_primary" />
+
+            <TextView
+                android:id="@+id/text_landmark_classifier_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/indoor_text_secondary" />
+
+            <TextView
+                android:id="@+id/text_landmark_classifier_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/indoor_text_primary" />
+
+            <TextView
+                android:id="@+id/text_landmark_classifier_report"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/indoor_text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
                 android:id="@+id/text_visual_landmark_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

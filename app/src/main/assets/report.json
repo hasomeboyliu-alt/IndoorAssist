@@ -1,0 +1,5 @@
+{
+  "per_class_test_accuracy": {},
+  "tflite_top1_match": "6/6",
+  "tflite_max_prob_diff": 7.450580596923828e-07
+}

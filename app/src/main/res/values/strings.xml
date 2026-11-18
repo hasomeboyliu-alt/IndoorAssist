@@ -190,4 +190,14 @@
     <string name="visual_landmark_statistics">累積實測：NB B2 認對 %1$d、認錯 %2$d、未辨識 %3$d；場外誤認 NB B2 %4$d。</string>
     <string name="visual_landmark_statistics_unavailable">累積實測統計暫時無法讀取。</string>
     <string name="visual_landmark_outside">場外</string>
+    <string name="landmark_classifier_title">分類模型辨識結果</string>
+    <string name="landmark_classifier_loaded">已載入 %1$d 個分類標籤（%2$s 輸入）。</string>
+    <string name="landmark_classifier_waiting">等待相機影像…</string>
+    <string name="landmark_classifier_top3">前 3 候選：\n%1$s</string>
+    <string name="landmark_classifier_progress">連續一致：%1$d／%2$d</string>
+    <string name="landmark_classifier_frame_accepted">此影格符合信心與差距門檻。</string>
+    <string name="landmark_classifier_not_confirmed">尚未確認位置。</string>
+    <string name="landmark_classifier_confirmed">已確認地標：%1$s\n座標：X %2$.2f m、Y %3$.2f m\n本次推論：%4$d ms</string>
+    <string name="landmark_classifier_report">模型驗收資料：%1$s</string>
+    <string name="landmark_classifier_report_unavailable">模型驗收資料無法讀取。</string>
 </resources>
