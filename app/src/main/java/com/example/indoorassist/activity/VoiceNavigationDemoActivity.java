@@ -50,6 +50,7 @@ import com.example.indoorassist.navigation.ui.NavScreenRenderer;
 import com.example.indoorassist.navigation.ui.NavUiState;
 import com.example.indoorassist.speech.TtsManager;
 import com.example.indoorassist.vision.VisualLandmarkMatcher;
+import com.example.indoorassist.vision.LandmarkClassificationPolicy;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -73,6 +74,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private static final int MODE_NAVIGATION = 4;
     private static final int REQUEST_SCAN_SURROUNDINGS = 902;
     private static final int REQUEST_SCAN_QR_START = 903;
+    private static final int REQUEST_LOCATION_METHOD = 904;
+    private static final long STOP_CONFIRM_TIMEOUT_MS = 5_000L;
     private static final String UTTERANCE_PROMPT_PREFIX = "voice_demo_prompt_";
     private static final String UTTERANCE_MESSAGE_PREFIX = "voice_demo_message_";
 
@@ -117,6 +120,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private boolean destinationSelectionInProgress;
     private boolean locationMethodSelectionActive;
     private boolean navigationCommandMode;
+    private boolean awaitingStopConfirmation;
+    private final Runnable stopConfirmTimeout = () -> awaitingStopConfirmation = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -139,6 +144,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         nextButton.setOnClickListener(view -> nextInstruction());
         repeatPromptButton.setOnClickListener(view -> replayCurrentPrompt());
         findViewById(R.id.button_voice_demo_speak_destination).setOnClickListener(view -> replayCurrentPrompt());
+        findViewById(R.id.button_voice_demo_confirm_start).setOnClickListener(view -> {
+            if (requestedDestination != null) openSurroundingsScanner();
+        });
         findViewById(R.id.button_voice_demo_scan_qr).setOnClickListener(view -> openQrStartScanner(true));
         findViewById(R.id.button_voice_demo_menu_relocate).setOnClickListener(view -> rescanStart());
         findViewById(R.id.button_voice_demo_end).setOnClickListener(view -> endNavigation());
@@ -210,7 +218,31 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             return;
         }
         destinationFlowStarted = true;
+        showDestinationMenuBeforeLocation();
         promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
+    }
+
+    private void showDestinationMenuBeforeLocation() {
+        if (destinationData == null) return;
+        destinationSelectionInProgress = false;
+        destinationSections.removeAllViews();
+        for (NbB2DestinationMenu.Section section : new NbB2DestinationMenu().create(destinationData, null)) {
+            TextView header = new TextView(this);
+            header.setText(destinationSectionTitle(section.type));
+            header.setTextColor(ContextCompat.getColor(this, R.color.indoor_text_primary));
+            header.setTextSize(18f); header.setPadding(0, dp(20), 0, dp(4));
+            destinationSections.addView(header);
+            for (NbB2DestinationMenu.Entry entry : section.entries) {
+                MaterialButton option = new MaterialButton(this);
+                option.setText(destinationEntryLabel(entry)); option.setContentDescription(destinationEntryLabel(entry));
+                option.setAllCaps(false); option.setTextSize(18f); option.setMinHeight(dp(56));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT); params.topMargin = dp(6); option.setLayoutParams(params);
+                option.setOnClickListener(view -> selectMenuDestination(entry)); destinationSections.addView(option);
+            }
+        }
+        findViewById(R.id.button_voice_demo_menu_relocate).setVisibility(View.GONE);
+        destinationMenuLayout.setVisibility(View.VISIBLE);
     }
 
     private void configureSpeechRecognizer() {
@@ -247,7 +279,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (listeningMode == MODE_NAVIGATION && navigationCommandMode) {
             if (spokenText.contains("下一步")) nextInstruction();
             else if (spokenText.contains("再說一次")) replayCurrentInstruction();
-            else if (spokenText.contains("停止")) endNavigation();
+            else if (spokenText.contains("停止")) requestStopConfirmation();
+            else if (awaitingStopConfirmation && spokenText.contains("確定")) endNavigation();
             else scheduleNavigationCommandListening();
             return;
         }
@@ -264,7 +297,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             } else {
                 promptAndListen(getString(R.string.voice_demo_prompt_confirmation, requestedDestination.requestedName), MODE_CONFIRMATION);
             }
+            findViewById(R.id.button_voice_demo_confirm_start).setVisibility(View.VISIBLE);
         } else if (spokenText.contains("開始")) {
+            findViewById(R.id.button_voice_demo_confirm_start).setVisibility(View.GONE);
             stopSpeechAndTts();
             if (visualStart != null) {
                 selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
@@ -327,6 +362,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void openSurroundingsScanner() {
         stopSpeechAndTts();
+        if (!isVisualLocationEnabled()) { openQrStartScanner(false); return; }
         long requestedAt = SystemClock.elapsedRealtime();
         Log.i(TAG, "scan_surroundings_requested");
         startActivityForResult(new Intent(this, VisualLandmarkScanActivity.class)
@@ -443,6 +479,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             }
         }
         destinationMenuLayout.setVisibility(View.VISIBLE);
+        findViewById(R.id.button_voice_demo_menu_relocate).setVisibility(View.VISIBLE);
     }
 
     private void hideDestinationMenu() {
@@ -451,12 +488,11 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     }
 
     private void selectMenuDestination(NbB2DestinationMenu.Entry entry) {
-        if (destinationSelectionInProgress || selectedStart == null) return;
+        if (destinationSelectionInProgress) return;
         requestedDestination = entry.resolution;
-        destinationSelectionInProgress = true;
-        setDestinationMenuEnabled(false);
-        startNavigationImmediatelyAfterPlanning = true;
-        announceDestinationThenPlan();
+        stopSpeechAndTts();
+        startActivityForResult(new Intent(this, LocationMethodActivity.class)
+                .putExtra(LocationMethodActivity.EXTRA_DESTINATION_NAME, entry.label), REQUEST_LOCATION_METHOD);
     }
 
     private void announceDestinationThenPlan() {
@@ -606,6 +642,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     }
 
     private void endNavigation() {
+        awaitingStopConfirmation = false;
+        progressHandler.removeCallbacks(stopConfirmTimeout);
         stopSpeechAndTts();
         currentRoute = null;
         currentInstructions = null;
@@ -629,7 +667,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         stopDebugPositionSimulation();
         visualStart = null;
         scannedQrStart = null;
-        startNavigationImmediatelyAfterPlanning = false;
+        startNavigationImmediatelyAfterPlanning = true;
         selectedStart = null;
         routeCard.setVisibility(View.GONE);
         controlsLayout.setVisibility(View.GONE);
@@ -680,7 +718,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         }
         navRenderer.render(NavScreenModel.forState(NavUiState.NAVIGATING)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
-                .trackingBadge(getString(R.string.nav_badge_demo))
+                .trackingBadge(getString(R.string.nav_badge_manual))
                 .instruction(getString(R.string.nav_instruction_straight), instruction)
                 .progress(getString(R.string.nav_segment, instructionIndex + 1, currentInstructions.size()),
                         null, progressPercent())
@@ -695,7 +733,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         NavScreenModel.Builder builder = NavScreenModel.forState(NavUiState.TURN_AHEAD)
                 .icon(left ? NavScreenModel.Icon.TURN_LEFT : NavScreenModel.Icon.TURN_RIGHT)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
-                .trackingBadge(getString(R.string.nav_badge_demo))
+                .trackingBadge(getString(R.string.nav_badge_manual))
                 .instruction(left ? getString(R.string.nav_instruction_turn_left) : getString(R.string.nav_instruction_turn_right), instruction)
                 .progress(getString(R.string.nav_segment, instructionIndex + 1, currentInstructions == null ? 1 : currentInstructions.size()),
                         null, progressPercent())
@@ -719,7 +757,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         navigationCommandMode = false;
         navRenderer.render(NavScreenModel.forState(NavUiState.ARRIVED)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
-                .trackingBadge(getString(R.string.nav_badge_demo))
+                .trackingBadge(getString(R.string.nav_badge_manual))
                 .instruction(getString(R.string.nav_instruction_arrived),
                         getString(R.string.nav_instruction_destination, currentRoute.destination.name))
                 .ttsText(getString(R.string.nav_tts_arrived, currentRoute.destination.name))
@@ -908,6 +946,20 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         startListening();
     }
 
+    private boolean isVisualLocationEnabled() {
+        return LandmarkClassificationPolicy.VISUAL_LANDMARK_ENABLED_IN_NAV
+                && getSharedPreferences("advanced_settings", MODE_PRIVATE)
+                .getBoolean("visual_landmark_location", true);
+    }
+
+    private void requestStopConfirmation() {
+        awaitingStopConfirmation = true;
+        progressHandler.removeCallbacks(stopConfirmTimeout);
+        progressHandler.postDelayed(stopConfirmTimeout, STOP_CONFIRM_TIMEOUT_MS);
+        speak("確定要結束導航嗎？請說確定。");
+        scheduleNavigationCommandListening();
+    }
+
     private void scheduleNavigationCommandListening() {
         if (!navigationCommandMode || !navigationTemplateVisible || destroyed) return;
         progressHandler.removeCallbacks(navigationListenTick);
@@ -976,6 +1028,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     @Override @SuppressWarnings("deprecation")
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_LOCATION_METHOD) {
+            if (resultCode == RESULT_OK && data != null) {
+                String method = data.getStringExtra(LocationMethodActivity.EXTRA_METHOD);
+                if (LocationMethodActivity.METHOD_QR.equals(method)) openQrStartScanner(false);
+                else openSurroundingsScanner();
+            }
+            return;
+        }
         if (requestCode == REQUEST_SCAN_QR_START) {
             handleQrStartResult(resultCode, data);
             return;
@@ -1004,7 +1064,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             return;
         }
         scannedQrStart = null;
-        startNavigationImmediatelyAfterPlanning = false;
+        startNavigationImmediatelyAfterPlanning = true;
         announceVisualStart = true;
         Log.i(TAG, "scan_result_received landmark=" + visualStart.landmarkId + " x=" + visualStart.x + " y=" + visualStart.y);
         selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
@@ -1013,7 +1073,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             locationMethodSelectionActive = false;
             showDestinationMenuAfterLocation();
             promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
-        } else planRouteFromManualStart();
+        } else {
+            speak("已確認位置：" + selectedStart.name + "。開始導航。");
+            planRouteFromManualStart();
+        }
     }
 
     private void handleQrStartResult(int resultCode, Intent data) {

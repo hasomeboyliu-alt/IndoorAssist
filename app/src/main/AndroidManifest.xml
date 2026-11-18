@@ -26,6 +26,9 @@
             android:value="barcode_ui" />
 
         <activity
+            android:name=".activity.LocationMethodActivity"
+            android:exported="false" />
+        <activity
             android:name=".activity.ArTrackingTestActivity"
             android:exported="false" />
         <activity

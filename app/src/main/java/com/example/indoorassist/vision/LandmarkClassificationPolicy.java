@@ -7,8 +7,8 @@ public final class LandmarkClassificationPolicy {
     public static final float CONF_MIN = 0.80f;
     public static final float MARGIN_MIN = 0.30f;
     public static final int CONSECUTIVE = 3;
-    /** Must remain false until the dedicated flow-v2 field-validation change. */
-    public static final boolean VISUAL_LANDMARK_ENABLED_IN_NAV = false;
+    /** Enabled by flow-v2; a user preference remains available as an immediate field fallback. */
+    public static final boolean VISUAL_LANDMARK_ENABLED_IN_NAV = true;
 
     private LandmarkClassificationPolicy() { }
 

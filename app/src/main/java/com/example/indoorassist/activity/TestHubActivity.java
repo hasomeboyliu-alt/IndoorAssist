@@ -15,6 +15,11 @@ public final class TestHubActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_test_hub);
+        androidx.appcompat.widget.SwitchCompat visualSwitch = findViewById(R.id.switch_visual_landmark_location);
+        android.content.SharedPreferences preferences = getSharedPreferences("advanced_settings", MODE_PRIVATE);
+        visualSwitch.setChecked(preferences.getBoolean("visual_landmark_location", true));
+        visualSwitch.setOnCheckedChangeListener((button, enabled) -> preferences.edit()
+                .putBoolean("visual_landmark_location", enabled).apply());
         findViewById(R.id.button_test_map).setOnClickListener(view ->
                 startActivity(new Intent(this, NbB2MapActivity.class)));
         findViewById(R.id.button_test_visual_landmark).setOnClickListener(view ->

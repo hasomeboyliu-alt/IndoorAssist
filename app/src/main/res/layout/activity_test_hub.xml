@@ -23,6 +23,16 @@
         android:textColor="@color/indoor_text_secondary"
         android:textSize="16sp" />
 
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switch_visual_landmark_location"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="20dp"
+        android:contentDescription="鏡頭定位使用視覺地標"
+        android:text="鏡頭定位使用視覺地標"
+        android:textColor="@color/indoor_text_primary"
+        android:textSize="18sp" />
+
     <Button
         android:id="@+id/button_test_map"
         android:layout_width="match_parent"
