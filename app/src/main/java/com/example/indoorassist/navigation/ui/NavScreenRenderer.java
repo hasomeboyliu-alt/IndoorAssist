@@ -34,6 +34,7 @@ public final class NavScreenRenderer {
     private final MaterialButton primary, secondary;
     private NavScreenModel current;
     private ActionListener actionListener;
+    private boolean cameraPreviewActive;
 
     public NavScreenRenderer(View root, TtsManager tts, NavHaptics haptics) {
         this.root = root;
@@ -70,6 +71,14 @@ public final class NavScreenRenderer {
 
     public void setActionListener(ActionListener listener) { actionListener = listener; }
 
+    /** Shows the view hierarchy over a live camera preview, or its normal dark fallback. */
+    public void setCameraPreviewActive(boolean active) {
+        cameraPreviewActive = active;
+        if (current != null && current.state != NavUiState.TRACKING_LOST) {
+            root.setBackgroundColor(active ? Color.TRANSPARENT : color(R.color.nav_bg));
+        }
+    }
+
     public void render(NavScreenModel model) {
         current = model;
         title.setText(model.title);
@@ -84,6 +93,8 @@ public final class NavScreenRenderer {
         tintForState(model);
         primary.setText(actionText(model.primaryAction));
         secondary.setText(actionText(model.secondaryAction));
+        primary.setContentDescription(actionDescription(model.primaryAction));
+        secondary.setContentDescription(actionDescription(model.secondaryAction));
         if (model.showsProgress()) {
             progressZone.setVisibility(View.VISIBLE);
             setOptionalText(segment, model.segment);
@@ -121,7 +132,7 @@ public final class NavScreenRenderer {
             fill = model.state == NavUiState.ARRIVED ? color(R.color.indoor_success) : color(R.color.nav_turn);
             stroke = fill; iconColor = color(R.color.indoor_text_on_primary);
             primaryColor = color(R.color.nav_primary_btn); primaryText = color(R.color.nav_primary_btn_text);
-            root.setBackgroundColor(color(R.color.nav_bg));
+            root.setBackgroundColor(cameraPreviewActive ? Color.TRANSPARENT : color(R.color.nav_bg));
             instructionZone.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         }
         instructionZone.setBackground(rounded(fill, stroke));
@@ -161,6 +172,11 @@ public final class NavScreenRenderer {
             case RETURN_HOME: return root.getContext().getString(R.string.nav_action_home);
             default: return "";
         }
+    }
+    private String actionDescription(NavScreenModel.Action action) {
+        if (action == NavScreenModel.Action.REPEAT) return "重播本段";
+        if (action == NavScreenModel.Action.END_NAVIGATION) return "結束導航";
+        return actionText(action);
     }
 
     private void setOptionalText(TextView view, String value) {

@@ -5,6 +5,24 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
+    <androidx.camera.view.PreviewView
+        android:id="@+id/navigation_camera_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/nav_bg"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:implementationMode="compatible" />
+
+    <View
+        android:id="@+id/navigation_camera_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#73000000"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/voice_demo_input_content"
         android:layout_width="match_parent"

@@ -133,9 +133,9 @@
     <string name="nav_tts_lost">位置不穩定，請先停下。我會用前方的地標重新定位。</string>
     <string name="nav_tts_arrived">已抵達%1$s，就在你的正前方。要前往其他地方，請按新目的地。</string>
     <string name="nav_action_start">開始導航</string>
-    <string name="nav_action_repeat">重複語音</string>
+    <string name="nav_action_repeat">重播</string>
     <string name="nav_action_relocate">重新定位</string>
-    <string name="nav_action_end">結束導航</string>
+    <string name="nav_action_end">停止</string>
     <string name="nav_action_assistance">呼叫協助</string>
     <string name="nav_action_new_destination">新目的地</string>
     <string name="nav_action_home">返回首頁</string>

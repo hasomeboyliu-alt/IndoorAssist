@@ -23,6 +23,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.camera.view.PreviewView;
 
 import com.example.indoorassist.R;
 import com.example.indoorassist.BuildConfig;
@@ -48,6 +49,7 @@ import com.example.indoorassist.navigation.ui.NavHaptics;
 import com.example.indoorassist.navigation.ui.NavScreenModel;
 import com.example.indoorassist.navigation.ui.NavScreenRenderer;
 import com.example.indoorassist.navigation.ui.NavUiState;
+import com.example.indoorassist.navigation.ui.NavigationCameraPreviewController;
 import com.example.indoorassist.speech.TtsManager;
 import com.example.indoorassist.speech.VoiceRecognitionGate;
 import com.example.indoorassist.vision.LandmarkClassificationPolicy;
@@ -68,6 +70,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     public static final String EXTRA_VISUAL_LANDMARK_ID = "visual_landmark_id";
     public static final String EXTRA_VISUAL_LANDMARK_YAW_DEG = "visual_landmark_yaw_deg";
     private static final int REQUEST_RECORD_AUDIO = 501;
+    private static final int REQUEST_NAVIGATION_CAMERA = 502;
     private static final int MODE_DESTINATION = 1;
     private static final int MODE_CONFIRMATION = 2;
     private static final int MODE_START_METHOD = 3;
@@ -86,6 +89,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private final VoiceRecognitionGate voiceRecognitionGate = new VoiceRecognitionGate();
     private TextView statusView, routeSummaryView, directionView, instructionView;
     private View routeCard, replayButton, nextButton, repeatPromptButton, inputContent, navigationTemplate;
+    private View navigationCameraOverlay;
     private LinearLayout controlsLayout, destinationMenuLayout, destinationSections;
     private SpeechRecognizer speechRecognizer;
     private boolean ttsReady, mapReady, destinationFlowStarted, listening, destroyed;
@@ -115,6 +119,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private final Runnable progressFreshnessTick = this::checkProgressFreshness;
     private final Runnable navigationListenTick = this::startNavigationCommandListening;
     private NavScreenRenderer navRenderer;
+    private NavigationCameraPreviewController navigationCameraController;
     private boolean navigationTemplateVisible;
     private boolean qrScanStartedFromDirectButton;
     private boolean startNavigationImmediatelyAfterPlanning;
@@ -135,6 +140,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         controlsLayout = findViewById(R.id.layout_voice_demo_controls);
         inputContent = findViewById(R.id.voice_demo_input_content);
         navigationTemplate = findViewById(R.id.navTemplate);
+        navigationCameraOverlay = findViewById(R.id.navigation_camera_overlay);
+        navigationCameraController = new NavigationCameraPreviewController(this,
+                (PreviewView) findViewById(R.id.navigation_camera_preview));
         replayButton = findViewById(R.id.button_voice_demo_replay);
         nextButton = findViewById(R.id.button_voice_demo_next);
         repeatPromptButton = findViewById(R.id.button_voice_demo_repeat_prompt);
@@ -701,9 +709,11 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         navigationTemplateVisible = true;
         inputContent.setVisibility(View.GONE);
         navigationTemplate.setVisibility(View.VISIBLE);
+        startNavigationCameraPreview();
     }
 
     private void hideNavigationTemplate() {
+        stopNavigationCameraPreview();
         navigationTemplateVisible = false;
         navigationTemplate.setVisibility(View.GONE);
         inputContent.setVisibility(View.VISIBLE);
@@ -774,6 +784,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void renderArrivedState() {
         if (currentRoute == null) return;
         navigationCommandMode = false;
+        stopNavigationCameraPreview();
         navRenderer.render(NavScreenModel.forState(NavUiState.ARRIVED)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
                 .trackingBadge(getString(R.string.nav_badge_manual))
@@ -1043,6 +1054,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (requestCode == REQUEST_RECORD_AUDIO) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) beginDestinationFlowWhenReady();
             else { statusView.setText(R.string.voice_demo_permission_denied); speak(getString(R.string.voice_demo_permission_denied)); }
+        } else if (requestCode == REQUEST_NAVIGATION_CAMERA) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    && navigationTemplateVisible) startNavigationCameraPreview();
+            else showNavigationCameraFallback("camera_permission_denied");
         }
     }
 
@@ -1153,10 +1168,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         if (ttsReady) configureTtsListener();
+        if (navigationTemplateVisible && currentRoute != null) startNavigationCameraPreview();
     }
 
     @Override protected void onStop() {
         // A delayed onDone callback must never reopen the microphone after this page is hidden.
+        stopNavigationCameraPreview();
         stopSpeechAndTts();
         super.onStop();
     }
@@ -1170,6 +1187,44 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         loadingExecutor.shutdownNow();
         ttsManager.release(this);
         super.onDestroy();
+    }
+
+    /** Starts a preview-only CameraX use case. A failure deliberately leaves manual navigation usable. */
+    private void startNavigationCameraPreview() {
+        if (!navigationTemplateVisible || isFinishing() || destroyed) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            showNavigationCameraFallback("camera_permission_missing");
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, REQUEST_NAVIGATION_CAMERA);
+            return;
+        }
+        navigationCameraController.start(new NavigationCameraPreviewController.Listener() {
+            @Override public void onCameraPreviewReady() {
+                if (!navigationTemplateVisible) return;
+                findViewById(R.id.navigation_camera_preview).setVisibility(View.VISIBLE);
+                navigationCameraOverlay.setVisibility(View.VISIBLE);
+                navRenderer.setCameraPreviewActive(true);
+            }
+            @Override public void onCameraPreviewUnavailable(@NonNull String reason) {
+                showNavigationCameraFallback(reason);
+            }
+        });
+    }
+
+    private void stopNavigationCameraPreview() {
+        if (navigationCameraController != null) navigationCameraController.stop();
+        View preview = findViewById(R.id.navigation_camera_preview);
+        if (preview != null) preview.setVisibility(View.GONE);
+        if (navigationCameraOverlay != null) navigationCameraOverlay.setVisibility(View.GONE);
+        if (navRenderer != null) navRenderer.setCameraPreviewActive(false);
+    }
+
+    private void showNavigationCameraFallback(String reason) {
+        Log.w(TAG, "navigation_camera_preview_unavailable reason=" + reason);
+        if (navigationCameraController != null) navigationCameraController.stop();
+        View preview = findViewById(R.id.navigation_camera_preview);
+        if (preview != null) preview.setVisibility(View.GONE);
+        if (navigationCameraOverlay != null) navigationCameraOverlay.setVisibility(View.GONE);
+        if (navRenderer != null) navRenderer.setCameraPreviewActive(false);
     }
 
     private void configureTtsListener() {

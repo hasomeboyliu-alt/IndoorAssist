@@ -12,6 +12,7 @@ json = "20250517"
 codeScanner = "16.1.0"
 opencv = "4.13.0"
 tflite = "2.16.1"
+camerax = "1.6.2"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -26,6 +27,10 @@ json = { group = "org.json", name = "json", version.ref = "json" }
 code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
 tflite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
+camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
+camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
