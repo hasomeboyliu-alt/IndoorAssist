@@ -36,6 +36,7 @@ import com.example.indoorassist.navigation.nbb2.NbB2GridAStar;
 import com.example.indoorassist.navigation.nbb2.NbB2GridMap;
 import com.example.indoorassist.navigation.nbb2.NbB2GridMapLoader;
 import com.example.indoorassist.navigation.nbb2.NbB2NavigationProgress;
+import com.example.indoorassist.navigation.NavigationNextAction;
 import com.example.indoorassist.navigation.nbb2.NbB2Route;
 import com.example.indoorassist.navigation.nbb2.NbB2RoutePlanner;
 import com.example.indoorassist.navigation.nbb2.NbB2LandmarkGuidance;
@@ -126,6 +127,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private boolean destinationSelectionInProgress;
     private boolean locationMethodSelectionActive;
     private boolean navigationCommandMode;
+    private boolean navigationArrived;
     private boolean awaitingStopConfirmation;
     private final Runnable stopConfirmTimeout = () -> awaitingStopConfirmation = false;
 
@@ -651,7 +653,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void nextInstruction() {
         if (currentRoute == null) return;
         if (navigationTemplateVisible) {
-            if (currentInstructions == null || instructionIndex >= currentInstructions.size() - 1) {
+            int instructionCount = currentInstructions == null ? 0 : currentInstructions.size();
+            NavigationNextAction.Result action = NavigationNextAction.resolve(navigationArrived,
+                    instructionIndex, instructionCount);
+            if (action == NavigationNextAction.Result.RETURN_HOME) {
+                endNavigationAndReturnHome();
+                return;
+            }
+            if (action == NavigationNextAction.Result.SHOW_ARRIVED) {
                 renderArrivedState();
                 return;
             }
@@ -678,6 +687,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         stopDebugPositionSimulation();
         requestedDestination = null;
         selectedStart = null;
+        navigationArrived = false;
         routeCard.setVisibility(View.GONE);
         controlsLayout.setVisibility(View.GONE);
         repeatPromptButton.setVisibility(View.VISIBLE);
@@ -712,6 +722,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         startNavigationCameraPreview();
     }
 
+    /** Used by every arrived-state "下一步" entry point after preview cleanup. */
+    private void endNavigationAndReturnHome() {
+        endNavigation();
+        finish();
+    }
+
     private void hideNavigationTemplate() {
         stopNavigationCameraPreview();
         navigationTemplateVisible = false;
@@ -722,6 +738,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void renderLocatedState(String direction) {
         if (currentRoute == null || selectedStart == null) return;
         navigationCommandMode = false;
+        navigationArrived = false;
         String destinationName = currentRoute.destination.name;
         String locationName = selectedStart.name == null || selectedStart.name.isEmpty() ? selectedStart.id : selectedStart.name;
         navRenderer.render(NavScreenModel.forState(NavUiState.LOCATED)
@@ -737,6 +754,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void renderInstructionState() {
         if (currentRoute == null || currentInstructions == null || currentInstructions.isEmpty()) return;
         navigationCommandMode = true;
+        navigationArrived = false;
         instructionIndex = Math.max(0, Math.min(instructionIndex, currentInstructions.size() - 1));
         String instruction = currentInstructions.get(instructionIndex);
         boolean left = instruction.contains("左轉") || instruction.contains("向左");
@@ -758,6 +776,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void renderTurnAheadState(String instruction) {
         if (currentRoute == null) return;
         navigationCommandMode = true;
+        navigationArrived = false;
         boolean left = instruction.contains("左");
         NavScreenModel.Builder builder = NavScreenModel.forState(NavUiState.TURN_AHEAD)
                 .icon(left ? NavScreenModel.Icon.TURN_LEFT : NavScreenModel.Icon.TURN_RIGHT)
@@ -773,6 +792,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private void renderTrackingLostState() {
         if (currentRoute == null) return;
         navigationCommandMode = false;
+        navigationArrived = false;
         navRenderer.render(NavScreenModel.forState(NavUiState.TRACKING_LOST)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
                 .trackingBadge(getString(R.string.nav_badge_lost))
@@ -783,7 +803,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void renderArrivedState() {
         if (currentRoute == null) return;
-        navigationCommandMode = false;
+        navigationCommandMode = true;
+        navigationArrived = true;
         stopNavigationCameraPreview();
         navRenderer.render(NavScreenModel.forState(NavUiState.ARRIVED)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
@@ -813,6 +834,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 break;
             case NEW_DESTINATION:
                 endNavigation();
+                showDestinationMenuBeforeLocation();
                 promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
                 break;
             default:
@@ -824,7 +846,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         switch (model.secondaryAction) {
             case END_NAVIGATION:
             case RETURN_HOME:
-                endNavigation();
+                endNavigationAndReturnHome();
                 break;
             case RELOCATE:
                 rescanStart();
