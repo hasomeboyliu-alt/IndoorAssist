@@ -50,6 +50,7 @@ import com.example.indoorassist.navigation.StepDistanceEstimator;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCode;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeData;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeRepository;
+import com.example.indoorassist.navigation.nbb2.NbB2LocatorStart;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
@@ -86,6 +87,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     private static final int REQUEST_SCAN_SURROUNDINGS = 902;
     private static final int REQUEST_LOCATION_METHOD = 904;
     private static final long STOP_CONFIRM_TIMEOUT_MS = 5_000L;
+    private static final long PLAN_TIMEOUT_MS = 10_000L;
     private static final String UTTERANCE_PROMPT_PREFIX = "voice_demo_prompt_";
     private static final String UTTERANCE_MESSAGE_PREFIX = "voice_demo_message_";
 
@@ -134,6 +136,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     private final Runnable progressFreshnessTick = this::checkProgressFreshness;
     private final Runnable navigationListenTick = this::startNavigationCommandListening;
     private final Runnable zeroDistanceReminderTick = this::deliverZeroDistanceReminder;
+    private final Runnable planTimeout = this::handlePlanTimeout;
+    private final Runnable planSpeechFallback = this::startPlanAfterSpeechFallback;
     private NavScreenRenderer navRenderer;
     private NavigationCameraPreviewController navigationCameraController;
     private boolean navigationTemplateVisible;
@@ -142,6 +146,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     private boolean navigationCommandMode;
     private boolean navigationArrived;
     private boolean awaitingStopConfirmation;
+    private boolean planningInProgress;
     private final Runnable stopConfirmTimeout = () -> awaitingStopConfirmation = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -480,6 +485,11 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
                 TextToSpeech.QUEUE_FLUSH, utteranceId) != TextToSpeech.SUCCESS) {
             pendingDestinationPlanUtteranceId = null;
             planRouteFromManualStart();
+        } else {
+            // The listener normally starts planning onDone; retain a bounded fallback so a
+            // platform TTS callback loss cannot leave the destination page permanently busy.
+            progressHandler.removeCallbacks(planSpeechFallback);
+            progressHandler.postDelayed(planSpeechFallback, 2_500L);
         }
     }
 
@@ -512,6 +522,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         if (routePlanner == null || selectedStart == null || requestedDestination == null) {
             statusView.setText(R.string.voice_demo_route_failed); return;
         }
+        if (planningInProgress) return;
+        planningInProgress = true;
+        progressHandler.removeCallbacks(planTimeout);
+        progressHandler.postDelayed(planTimeout, PLAN_TIMEOUT_MS);
         cancelListening();
         ttsManager.stop();
         currentRoute = null;
@@ -522,19 +536,22 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         controlsLayout.setVisibility(View.GONE);
         statusView.setText(R.string.voice_demo_planning);
         routePlanningStartedAtMs = SystemClock.elapsedRealtime();
+        Log.i("NavPlan", "start type=" + currentStartType()
+                + " x=" + selectedStart.x + " y=" + selectedStart.y + " yaw=" + selectedStartYawDeg()
+                + " destination=" + requestedDestination.requestedName + " kind=" + requestedDestination.type);
         switch (requestedDestination.type) {
             case DIRECT:
                 routePlanner.route(requestedDestination.destination.id, selectedStart.x, selectedStart.y)
-                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { showPlanningError(); return null; });
+                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { logPlanError(error); return null; });
                 break;
             case GROUP:
                 routePlanner.nearestInGroup(requestedDestination.group, selectedStart.x, selectedStart.y)
-                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { showPlanningError(); return null; });
+                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { logPlanError(error); return null; });
                 break;
             case EXTERNAL:
                 // External places have a confirmed transfer destination; do not re-parse free speech here.
                 routePlanner.route(requestedDestination.external.via, selectedStart.x, selectedStart.y)
-                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { showPlanningError(); return null; });
+                        .thenAccept(this::showPlannedRoute).exceptionally(error -> { logPlanError(error); return null; });
                 break;
         }
     }
@@ -543,6 +560,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         runOnUiThread(() -> {
             if (destroyed) return;
             if (route == null) { showPlanningError(); return; }
+            planningInProgress = false;
+            progressHandler.removeCallbacks(planTimeout);
             currentRoute = route;
             Log.i(TAG, "astar_planned start=" + selectedStart.id + " destination=" + route.destination.id
                     + " distance_m=" + route.lengthM + " planning_ms=" + (SystemClock.elapsedRealtime() - routePlanningStartedAtMs));
@@ -574,10 +593,44 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     private void showPlanningError() {
         runOnUiThread(() -> {
             if (destroyed) return;
+            planningInProgress = false;
+            progressHandler.removeCallbacks(planTimeout);
             currentRoute = null;
-            statusView.setText(R.string.voice_demo_route_failed);
-            speak(getString(R.string.voice_demo_route_failed));
+            destinationSelectionInProgress = false;
+            setDestinationMenuEnabled(true);
+            routeCard.setVisibility(View.GONE);
+            controlsLayout.setVisibility(View.GONE);
+            repeatPromptButton.setVisibility(View.VISIBLE);
+            String message = "路線規劃失敗，請再試一次。";
+            statusView.setText(message);
+            speak(message);
         });
+    }
+
+    private void logPlanError(Throwable error) {
+        Log.e("NavPlan", "failed start_type=" + currentStartType() + " start=" + (selectedStart == null ? "-" : selectedStart.id)
+                + " x=" + (selectedStart == null ? Double.NaN : selectedStart.x)
+                + " y=" + (selectedStart == null ? Double.NaN : selectedStart.y)
+                + " yaw=" + selectedStartYawDeg() + " destination="
+                + (requestedDestination == null ? "-" : requestedDestination.requestedName), error);
+        showPlanningError();
+    }
+
+    private void handlePlanTimeout() {
+        if (!planningInProgress) return;
+        Log.e("NavPlan", "timeout_ms=" + PLAN_TIMEOUT_MS + " start_type=" + currentStartType() + " start="
+                + (selectedStart == null ? "-" : selectedStart.id) + " destination="
+                + (requestedDestination == null ? "-" : requestedDestination.requestedName));
+        showPlanningError();
+    }
+
+    private void startPlanAfterSpeechFallback() {
+        if (pendingDestinationPlanUtteranceId == null || planningInProgress || destroyed) return;
+        Log.w("NavPlan", "tts_callback_missing_using_plan_fallback");
+        pendingDestinationPlanUtteranceId = null;
+        progressHandler.removeCallbacks(planSpeechFallback);
+        progressHandler.removeCallbacks(planTimeout);
+        planRouteFromManualStart();
     }
 
     private void updateInstructionDisplay() {
@@ -1025,6 +1078,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         return visualStart == null ? Double.NaN : visualStart.yawDeg;
     }
 
+    private String currentStartType() {
+        if (scannedQrStart != null) return "QR";
+        if (visualStart != null) return "LANDMARK";
+        return "MANUAL";
+    }
+
     private void promptAndListen(String prompt, int mode) {
         cancelListening();
         invalidatePendingPrompt();
@@ -1108,6 +1167,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         pendingDestinationPlanUtteranceId = null;
         pendingRouteSummaryUtteranceId = null;
         pendingNavigationMessageUtteranceId = null;
+        progressHandler.removeCallbacks(planSpeechFallback);
+        progressHandler.removeCallbacks(planTimeout);
         ttsManager.stop();
         voiceRecognitionGate.onTtsFinished();
     }
@@ -1169,74 +1230,67 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
             return;
         }
         if (requestCode != REQUEST_SCAN_SURROUNDINGS) return;
+        // The child owns the shared TTS while the camera is visible; restore this page's listener
+        // before a success result starts the confirmation/planning utterance.
+        if (ttsReady) configureTtsListener();
         // The locator owns a CameraX preview and returns either QR, landmark, or explicit manual action.
         if (resultCode == RESULT_OK && data != null && data.getBooleanExtra(VisualLandmarkScanActivity.EXTRA_MANUAL_START_REQUESTED, false)) {
             showManualStartPicker();
             return;
         }
-        if (resultCode == RESULT_OK && data != null && data.hasExtra(QrScanActivity.EXTRA_QR_VALUE)) {
-            handleQrStartResult(resultCode, data);
+        if (resultCode == RESULT_OK && data != null && data.hasExtra(VisualLandmarkScanActivity.EXTRA_RESULT_TYPE)) {
+            handleLocatorStartResult(data);
             return;
         }
-        // The scan screen temporarily owns the shared TTS listener; restore ours before any prompt.
-        if (ttsReady) configureTtsListener();
         if (resultCode != RESULT_OK || data == null || landmarkStartProvider == null) {
             Log.i(TAG, "scan_result_not_available result_code=" + resultCode + "; returning_to_destination");
             returnToDestinationPage();
             return;
         }
-        String landmarkId = data.getStringExtra(EXTRA_VISUAL_LANDMARK_ID);
-        double yaw = data.hasExtra(EXTRA_VISUAL_LANDMARK_YAW_DEG)
-                ? data.getDoubleExtra(EXTRA_VISUAL_LANDMARK_YAW_DEG, Double.NaN) : Double.NaN;
-        visualStart = landmarkStartProvider.resolve(landmarkId, yaw);
-        if (!visualStart.available) {
-            visualStart = null;
-            returnToDestinationPage();
-            return;
-        }
-        scannedQrStart = null;
-        startNavigationImmediatelyAfterPlanning = true;
-        announceVisualStart = true;
-        Log.i(TAG, "scan_result_received landmark=" + visualStart.landmarkId + " x=" + visualStart.x + " y=" + visualStart.y);
-        selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
-                "視覺地標", "", visualStart.x, visualStart.y, false);
-        if (requestedDestination == null) {
-            showDestinationMenuAfterLocation();
-            promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
-        } else {
-            navHaptics.play(NavScreenModel.Haptic.SHORT_1);
-            startNavigationImmediatelyAfterPlanning = true;
-            announceDestinationThenPlan();
-        }
     }
 
-    private void handleQrStartResult(int resultCode, Intent data) {
-        if (resultCode != RESULT_OK || data == null || qrCodeData == null) {
-            Log.i(TAG, "qr_start_not_available result_code=" + resultCode);
+    /** One success path for QR and landmark extras. Coordinates remain sourced from their trusted datasets. */
+    private void handleLocatorStartResult(Intent data) {
+        String typeValue = data.getStringExtra(VisualLandmarkScanActivity.EXTRA_RESULT_TYPE);
+        String id = data.getStringExtra(VisualLandmarkScanActivity.EXTRA_START_ID);
+        double x = data.getDoubleExtra(VisualLandmarkScanActivity.EXTRA_START_X, Double.NaN);
+        double y = data.getDoubleExtra(VisualLandmarkScanActivity.EXTRA_START_Y, Double.NaN);
+        double yaw = data.getDoubleExtra(VisualLandmarkScanActivity.EXTRA_START_YAW, 0d);
+        if (typeValue == null || id == null || !Double.isFinite(x) || !Double.isFinite(y)) {
+            Log.e("NavPlan", "locator_result_invalid type=" + typeValue + " id=" + id + " x=" + x + " y=" + y);
             returnToDestinationPage();
             return;
         }
-        String rawPayload = data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE);
-        NbB2QrCode resolved = qrCodeData.resolvePayload(rawPayload);
-        if (resolved == null) {
-            Log.w(TAG, "qr_start_rejected payload=" + rawPayload);
-            announceInvalidQrAndRescan();
-            return;
-        }
-        visualStart = null;
-        scannedQrStart = resolved;
-        selectedStart = new NbB2Destination(resolved.destinationId, resolved.name,
-                "QR 起點", "", resolved.x, resolved.y, false);
-        Log.i(TAG, "qr_start_received code=" + resolved.code + " destination=" + resolved.destinationId
-                + " x=" + resolved.x + " y=" + resolved.y + " yaw=" + resolved.yawDeg);
-        if (requestedDestination != null) {
-            // A QR code supplies a confirmed yaw, so it can begin the first route segment directly.
-            startNavigationImmediatelyAfterPlanning = true;
+        try {
+            NbB2LocatorStart.Type type = NbB2LocatorStart.Type.valueOf(typeValue);
+            if (type == NbB2LocatorStart.Type.QR) {
+                String payload = data.getStringExtra(VisualLandmarkScanActivity.EXTRA_QR_PAYLOAD);
+                NbB2QrCode code = qrCodeData == null ? null : qrCodeData.resolvePayload(payload);
+                if (code == null) throw new IllegalArgumentException("QR payload is not whitelisted");
+                visualStart = null;
+                scannedQrStart = code;
+                selectedStart = new NbB2Destination(code.destinationId, code.name, "QR 起點", "", code.x, code.y, false);
+            } else {
+                double safeYaw = Double.isFinite(yaw) ? yaw : 0d;
+                if (!Double.isFinite(yaw)) Log.w("NavPlan", "landmark_yaw_missing_using_zero id=" + id);
+                visualStart = landmarkStartProvider == null ? null : landmarkStartProvider.resolve(id, safeYaw);
+                if (visualStart == null || !visualStart.available) throw new IllegalArgumentException("landmark start unavailable");
+                scannedQrStart = null;
+                selectedStart = new NbB2Destination(visualStart.landmarkId, "視覺地標 " + visualStart.landmarkId,
+                        "視覺地標", "", visualStart.x, visualStart.y, false);
+            }
+            Log.i("NavPlan", "locator_start type=" + type + " id=" + id + " x=" + selectedStart.x
+                    + " y=" + selectedStart.y + " yaw=" + yaw + " destination="
+                    + (requestedDestination == null ? "-" : requestedDestination.requestedName));
             navHaptics.play(NavScreenModel.Haptic.SHORT_1);
-            announceDestinationThenPlan();
-        } else {
-            showDestinationMenuAfterLocation();
-            promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, resolved.name), MODE_DESTINATION);
+            startNavigationImmediatelyAfterPlanning = true;
+            if (requestedDestination == null) {
+                showDestinationMenuAfterLocation();
+                promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
+            } else announceDestinationThenPlan();
+        } catch (Exception error) {
+            Log.e("NavPlan", "locator_result_rejected type=" + typeValue + " id=" + id, error);
+            returnToDestinationPage();
         }
     }
 
@@ -1248,20 +1302,6 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         requestedDestination = null;
         showDestinationMenuBeforeLocation();
         promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
-    }
-
-    private void announceInvalidQrAndRescan() {
-        cancelListening();
-        invalidatePendingPrompt();
-        ttsManager.stop();
-        String utteranceId = "voice_demo_qr_invalid_" + (++utteranceSequence);
-        pendingQrRescanUtteranceId = utteranceId;
-        statusView.setText(R.string.voice_demo_qr_not_navigation);
-        if (!ttsReady || ttsManager.speak(getString(R.string.voice_demo_qr_not_navigation),
-                TextToSpeech.QUEUE_FLUSH, utteranceId) != TextToSpeech.SUCCESS) {
-            pendingQrRescanUtteranceId = null;
-            openQrStartScanner();
-        }
     }
 
     @Override protected void onResume() {
@@ -1357,6 +1397,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
                     runOnUiThread(VoiceNavigationDemoActivity.this::openQrStartScanner);
                 } else if (utteranceId.equals(pendingDestinationPlanUtteranceId)) {
                     pendingDestinationPlanUtteranceId = null;
+                    progressHandler.removeCallbacks(planSpeechFallback);
                     runOnUiThread(VoiceNavigationDemoActivity.this::planRouteFromManualStart);
                 } else if (utteranceId.equals(pendingRouteSummaryUtteranceId)) {
                     pendingRouteSummaryUtteranceId = null;
@@ -1377,6 +1418,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
                 }
                 if (utteranceId.equals(pendingDestinationPlanUtteranceId)) {
                     pendingDestinationPlanUtteranceId = null;
+                    progressHandler.removeCallbacks(planSpeechFallback);
                     runOnUiThread(VoiceNavigationDemoActivity.this::planRouteFromManualStart);
                     return;
                 }

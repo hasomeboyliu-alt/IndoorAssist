@@ -17,6 +17,8 @@ public final class NavigationFlowStateMachine {
         chooseCamera(); return true;
     }
     public void locationCancelled() { state = State.DESTINATION; }
+    /** A planning error must always release the user back to an actionable destination state. */
+    public void planningFailed() { state = State.DESTINATION; }
     public void locationConfirmed() { state = State.NAVIGATING; }
     public void timeout() { state = State.DESTINATION; }
 }

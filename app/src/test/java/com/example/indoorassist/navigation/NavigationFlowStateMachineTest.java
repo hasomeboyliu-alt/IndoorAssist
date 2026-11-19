@@ -27,4 +27,11 @@ public class NavigationFlowStateMachineTest {
         flow.chooseQr(); flow.locationCancelled();
         assertEquals(NavigationFlowStateMachine.State.DESTINATION, flow.state());
     }
+
+    @Test public void planningFailureRestoresAnActionableDestinationState() {
+        NavigationFlowStateMachine flow = new NavigationFlowStateMachine();
+        flow.destinationResolved(); flow.startConfirmed();
+        flow.planningFailed();
+        assertEquals(NavigationFlowStateMachine.State.DESTINATION, flow.state());
+    }
 }

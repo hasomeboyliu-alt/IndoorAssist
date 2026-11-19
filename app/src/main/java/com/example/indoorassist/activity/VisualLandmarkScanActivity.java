@@ -6,6 +6,10 @@ import android.content.pm.PackageManager;
 import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.YuvImage;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,6 +34,7 @@ import com.example.indoorassist.navigation.nbb2.NbB2QrCode;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeData;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2QrScanPolicy;
+import com.example.indoorassist.navigation.nbb2.NbB2LocatorStart;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
@@ -57,10 +62,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * One in-app CameraX locator. QR is always analysed; optional landmark classification uses the
  * same latest ImageAnalysis frame, never opens the Google code-scanner UI and never stores frames.
  */
-public final class VisualLandmarkScanActivity extends AppCompatActivity {
+public final class VisualLandmarkScanActivity extends AppCompatActivity implements SensorEventListener {
     public static final String EXTRA_SCAN_REQUESTED_AT_MS = "scan_requested_at_ms";
     public static final String EXTRA_ENABLE_VISUAL = "enable_visual_landmarks";
     public static final String EXTRA_MANUAL_START_REQUESTED = "manual_start_requested";
+    public static final String EXTRA_RESULT_TYPE = "locator_result_type";
+    public static final String EXTRA_START_ID = "locator_start_id";
+    public static final String EXTRA_START_X = "locator_start_x";
+    public static final String EXTRA_START_Y = "locator_start_y";
+    public static final String EXTRA_START_YAW = "locator_start_yaw";
+    public static final String EXTRA_QR_PAYLOAD = "locator_qr_payload";
     private static final String TAG = "IA-LocatorScan";
     private static final int CAMERA_PERMISSION_REQUEST = 3102;
     private static final long ANALYSIS_INTERVAL_MS = 500L;
@@ -84,6 +95,9 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity {
     private long requestedAtMs, lastClassifierAnalysisMs;
     private NbB2QrCodeData qrCodeData;
     private NbB2VisualLandmarkStartProvider startProvider;
+    private SensorManager sensorManager;
+    private Sensor rotationVector;
+    private double rotationYawDeg = Double.NaN;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -95,6 +109,8 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity {
         progressBadgeView = findViewById(R.id.text_landmark_scan_progress_badge);
         qrBadgeView = findViewById(R.id.text_landmark_scan_qr_badge);
         previewView = findViewById(R.id.landmark_scan_preview);
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        rotationVector = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         progressBadgeView.setVisibility(visualEnabled ? View.VISIBLE : View.GONE);
         qrBadgeView.setText("QR code 搜尋中");
         findViewById(R.id.button_landmark_scan_manual).setOnClickListener(view -> requestManualStart());
@@ -236,14 +252,26 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity {
         if (resultDelivered) return;
         resultDelivered = true;
         qrBadgeView.setText("QR code 已確認");
-        finishWithResult(new Intent().putExtra(QrScanActivity.EXTRA_QR_VALUE, code.payload));
+        finishWithResult(new Intent()
+                .putExtra(EXTRA_RESULT_TYPE, NbB2LocatorStart.Type.QR.name())
+                .putExtra(EXTRA_START_ID, code.destinationId)
+                .putExtra(EXTRA_START_X, code.x)
+                .putExtra(EXTRA_START_Y, code.y)
+                .putExtra(EXTRA_START_YAW, code.yawDeg)
+                .putExtra(EXTRA_QR_PAYLOAD, code.payload));
     }
 
     private void deliverLandmarkStart(NbB2VisualLandmarkStartProvider.Start start) {
         if (resultDelivered || start == null || !start.available) return;
         resultDelivered = true;
-        Intent data = new Intent().putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_ID, start.landmarkId);
-        if (start.hasYaw()) data.putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_YAW_DEG, start.yawDeg);
+        double yaw = start.hasYaw() ? start.yawDeg : NbB2LocatorStart.safeYaw(Double.isFinite(rotationYawDeg) ? rotationYawDeg : null);
+        if (!start.hasYaw() && !Double.isFinite(rotationYawDeg)) Log.w(TAG, "landmark_yaw_missing_using_zero landmark=" + start.landmarkId);
+        Intent data = new Intent()
+                .putExtra(EXTRA_RESULT_TYPE, NbB2LocatorStart.Type.LANDMARK.name())
+                .putExtra(EXTRA_START_ID, start.landmarkId)
+                .putExtra(EXTRA_START_X, start.x)
+                .putExtra(EXTRA_START_Y, start.y)
+                .putExtra(EXTRA_START_YAW, yaw);
         finishWithResult(data);
     }
 
@@ -270,11 +298,23 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity {
         mainHandler.postDelayed(() -> { if (!isFinishing()) finish(); }, 1600L);
     }
 
-    @Override protected void onResume() { super.onResume(); requestCameraPermission(); }
-    @Override protected void onPause() { unbindCamera(); super.onPause(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (sensorManager != null && rotationVector != null) sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_GAME);
+        requestCameraPermission();
+    }
+    @Override protected void onPause() {
+        if (sensorManager != null) sensorManager.unregisterListener(this);
+        unbindCamera(); super.onPause();
+    }
     @Override protected void onDestroy() {
         destroyed = true; mainHandler.removeCallbacksAndMessages(null); unbindCamera();
-        if (barcodeScanner != null) barcodeScanner.close(); classifier.close(); tts.stop(); tts.release(this); worker.shutdownNow();
+        if (barcodeScanner != null) barcodeScanner.close(); classifier.close();
+        // On a successful result the parent immediately owns the shared TTS engine again.
+        // Stopping it here used to cancel the parent's confirmation utterance before its onDone
+        // callback could launch A*, leaving the destination screen stuck in "planning".
+        if (!resultDelivered) tts.stop();
+        tts.release(this); worker.shutdownNow();
         super.onDestroy();
     }
 
@@ -282,6 +322,15 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity {
         cameraBound = false;
         if (cameraProvider != null) cameraProvider.unbindAll();
     }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
+        float[] matrix = new float[9]; float[] orientation = new float[3];
+        SensorManager.getRotationMatrixFromVector(matrix, event.values);
+        SensorManager.getOrientation(matrix, orientation);
+        rotationYawDeg = (Math.toDegrees(orientation[0]) + 360d) % 360d;
+    }
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
     @Override public void onBackPressed() { setResult(RESULT_CANCELED); super.onBackPressed(); }
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] results) {
