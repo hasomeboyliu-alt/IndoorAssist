@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/nav_bg">
 
-    <SurfaceView
+    <androidx.camera.view.PreviewView
         android:id="@+id/landmark_scan_preview"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -70,7 +70,7 @@
         app:layout_constraintBottom_toTopOf="@id/landmark_scan_panel"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@color/nav_bg" android:padding="10dp" android:text="QR code 搜尋中" android:textColor="@color/indoor_text_primary" android:textSize="16sp" />
+        <TextView android:id="@+id/text_landmark_scan_qr_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@color/nav_bg" android:padding="10dp" android:text="QR code 搜尋中" android:textColor="@color/indoor_text_primary" android:textSize="16sp" />
         <TextView android:id="@+id/text_landmark_scan_progress_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@color/nav_bg" android:padding="10dp" android:text="視覺地標 0/3" android:textColor="@color/indoor_primary" android:textSize="16sp" />
     </LinearLayout>
 
@@ -87,8 +87,7 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="請站在原地，慢慢轉動手機" android:textColor="@color/indoor_text_primary" android:textSize="30sp" android:textStyle="bold" />
         <TextView android:id="@+id/text_landmark_scan_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" android:textColor="@color/indoor_text_secondary" android:textSize="17sp" />
         <TextView android:id="@+id/text_landmark_scan_candidate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/indoor_text_helper" android:textSize="16sp" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/button_landmark_scan_qr" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="16dp" android:contentDescription="@string/landmark_scan_qr" android:text="只掃描 QR code" android:textAllCaps="false" android:textSize="20sp" app:backgroundTint="@color/indoor_primary" android:textColor="@color/indoor_text_on_primary" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/button_landmark_scan_manual" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp" android:background="@drawable/nav_button_outline" android:contentDescription="@string/landmark_scan_manual" android:text="手動選擇起點（陪同者）" android:textAllCaps="false" android:textColor="@color/indoor_text_primary" android:textSize="18sp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/button_landmark_scan_manual" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp" android:background="@drawable/nav_button_outline" android:contentDescription="@string/landmark_scan_manual" android:text="手動選擇起點（陪同者）" android:textAllCaps="false" android:textColor="@color/indoor_text_primary" android:textSize="18sp" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/button_landmark_scan_retry" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:contentDescription="@string/landmark_scan_retry" android:text="@string/landmark_scan_retry" android:textAllCaps="false" android:textSize="16sp" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -6,98 +6,119 @@ import android.content.pm.PackageManager;
 import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.YuvImage;
-import android.hardware.Camera;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.speech.tts.TextToSpeech;
 import android.util.Log;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageAnalysis;
+import androidx.camera.core.ImageProxy;
+import androidx.camera.core.Preview;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.indoorassist.R;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCode;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCodeData;
+import com.example.indoorassist.navigation.nbb2.NbB2QrCodeRepository;
+import com.example.indoorassist.navigation.nbb2.NbB2QrScanPolicy;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndex;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkIndexRepository;
 import com.example.indoorassist.navigation.nbb2.NbB2VisualLandmarkStartProvider;
 import com.example.indoorassist.speech.TtsManager;
-import com.example.indoorassist.vision.LandmarkClassifier;
 import com.example.indoorassist.vision.LandmarkClassificationPolicy;
+import com.example.indoorassist.vision.LandmarkClassifier;
+import com.google.android.gms.tasks.Task;
+import com.google.common.util.concurrent.ListenableFuture;
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.common.InputImage;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * On-device-only surroundings scan. Preview frames are throttled, classified on one worker, and
- * immediately discarded; no frame is persisted or uploaded. The retained ORB matcher belongs to
- * the separate landmark-recognition feature and is not invoked by this navigation scan.
+ * One in-app CameraX locator. QR is always analysed; optional landmark classification uses the
+ * same latest ImageAnalysis frame, never opens the Google code-scanner UI and never stores frames.
  */
-@SuppressWarnings("deprecation")
-public final class VisualLandmarkScanActivity extends AppCompatActivity implements SurfaceHolder.Callback {
+public final class VisualLandmarkScanActivity extends AppCompatActivity {
     public static final String EXTRA_SCAN_REQUESTED_AT_MS = "scan_requested_at_ms";
-    private static final String TAG = "IA-LandmarkScan";
+    public static final String EXTRA_ENABLE_VISUAL = "enable_visual_landmarks";
+    public static final String EXTRA_MANUAL_START_REQUESTED = "manual_start_requested";
+    private static final String TAG = "IA-LocatorScan";
     private static final int CAMERA_PERMISSION_REQUEST = 3102;
-    private static final int REQUEST_NAVIGATION_QR = 3103;
-    private static final long ANALYSIS_INTERVAL_MS = 500L; // At most two latest frames per second.
+    private static final long ANALYSIS_INTERVAL_MS = 500L;
     private static final int REQUIRED_STABLE_ANALYSES = 3;
-    private static final long SCAN_TIMEOUT_MS = 30_000L;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean frameBusy = new AtomicBoolean(false);
     private final LandmarkClassifier classifier = new LandmarkClassifier();
     private final LandmarkClassificationPolicy.ConsecutiveTracker classifierTracker = new LandmarkClassificationPolicy.ConsecutiveTracker();
     private final TtsManager tts = TtsManager.getInstance();
     private final Map<String, Integer> rejectionCounts = new HashMap<>();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private SurfaceHolder surfaceHolder;
-    private Camera camera;
-    private TextView statusView, candidateView, progressBadgeView;
-    private boolean surfaceReady, announced;
-    private volatile boolean matcherReady, analysisInProgress, scanPaused, resultDelivered;
-    private long lastAnalysisMs;
-    private long scanRequestedAtMs;
-    private boolean firstPreviewLogged;
-    private int previewWidth, previewHeight;
+    private final Runnable progressReminder = this::announceStillSearching;
+    private final Runnable assistanceReminder = this::showAssistanceNeeded;
+    private BarcodeScanner barcodeScanner;
+    private ProcessCameraProvider cameraProvider;
+    private PreviewView previewView;
+    private TextView statusView, candidateView, progressBadgeView, qrBadgeView;
+    private boolean visualEnabled, cameraBound, announced, resultDelivered, manualHelpShown, destroyed;
+    private volatile boolean resourcesReady, classifierReady;
+    private long requestedAtMs, lastClassifierAnalysisMs;
+    private NbB2QrCodeData qrCodeData;
     private NbB2VisualLandmarkStartProvider startProvider;
-    private NbB2VisualLandmarkStartProvider.Start pendingStart;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_visual_landmark_scan);
-        scanRequestedAtMs = getIntent().getLongExtra(EXTRA_SCAN_REQUESTED_AT_MS, SystemClock.elapsedRealtime());
+        requestedAtMs = getIntent().getLongExtra(EXTRA_SCAN_REQUESTED_AT_MS, SystemClock.elapsedRealtime());
+        visualEnabled = getIntent().getBooleanExtra(EXTRA_ENABLE_VISUAL, false);
         statusView = findViewById(R.id.text_landmark_scan_status);
         candidateView = findViewById(R.id.text_landmark_scan_candidate);
         progressBadgeView = findViewById(R.id.text_landmark_scan_progress_badge);
-        findViewById(R.id.button_landmark_scan_retry).setOnClickListener(view -> resumeScan());
-        findViewById(R.id.button_landmark_scan_qr).setOnClickListener(view -> {
-            scanPaused = true;
-            startActivityForResult(new Intent(this, QrScanActivity.class), REQUEST_NAVIGATION_QR);
-        });
-        findViewById(R.id.button_landmark_scan_manual).setOnClickListener(view -> finish());
-        SurfaceView preview = findViewById(R.id.landmark_scan_preview);
-        surfaceHolder = preview.getHolder();
-        surfaceHolder.addCallback(this);
+        qrBadgeView = findViewById(R.id.text_landmark_scan_qr_badge);
+        previewView = findViewById(R.id.landmark_scan_preview);
+        progressBadgeView.setVisibility(visualEnabled ? View.VISIBLE : View.GONE);
+        qrBadgeView.setText("QR code 搜尋中");
+        findViewById(R.id.button_landmark_scan_manual).setOnClickListener(view -> requestManualStart());
+        findViewById(R.id.button_landmark_scan_retry).setOnClickListener(view -> restartFeedbackClock());
+        BarcodeScannerOptions options = new BarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_QR_CODE).build();
+        barcodeScanner = BarcodeScanning.getClient(options);
+        loadResources();
         tts.acquire(this, status -> announceWhenReady());
-        loadMatcherAndIndex();
     }
 
-    private void loadMatcherAndIndex() {
+    private void loadResources() {
         statusView.setText(R.string.landmark_scan_loading);
         worker.execute(() -> {
             try {
-                classifier.load(getApplicationContext());
-                Log.d("LandmarkCls", "model_loaded " + classifier.modelInfo());
-                NbB2VisualLandmarkIndex index = new NbB2VisualLandmarkIndexRepository().load(getApplicationContext());
-                startProvider = new NbB2VisualLandmarkStartProvider(index);
-                matcherReady = true;
+                qrCodeData = new NbB2QrCodeRepository().load(getApplicationContext());
+                if (visualEnabled) {
+                    classifier.load(getApplicationContext());
+                    NbB2VisualLandmarkIndex index = new NbB2VisualLandmarkIndexRepository().load(getApplicationContext());
+                    startProvider = new NbB2VisualLandmarkStartProvider(index);
+                    classifierReady = true;
+                    Log.d("LandmarkCls", "model_loaded " + classifier.modelInfo());
+                }
+                resourcesReady = true;
                 runOnUiThread(this::announceWhenReady);
             } catch (Exception error) {
                 runOnUiThread(() -> statusView.setText(getString(R.string.landmark_scan_load_failed, messageOf(error))));
@@ -106,184 +127,193 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     }
 
     private void announceWhenReady() {
-        if (!matcherReady || camera == null || announced) return;
+        if (!resourcesReady || !cameraBound || announced || destroyed) return;
         announced = true;
-        statusView.setText(R.string.landmark_scan_prompt);
-        tts.speak(getString(R.string.landmark_scan_prompt), TextToSpeech.QUEUE_FLUSH, "landmark_scan_prompt");
-        scheduleTimeout();
+        statusView.setText("正在找牆上的 QR code。");
+        tts.speak("請把手機舉在胸前，站在原地慢慢轉動，正在找牆上的 QR code。",
+                android.speech.tts.TextToSpeech.QUEUE_FLUSH, "locator_scan_prompt");
+        restartFeedbackClock();
     }
 
-    private void onPreviewFrame(byte[] data, Camera source) {
-        if (!firstPreviewLogged) {
-            firstPreviewLogged = true;
-            Log.i(TAG, "first_preview_frame_after_scan_command_ms=" + (SystemClock.elapsedRealtime() - scanRequestedAtMs));
-        }
-        if (!matcherReady || startProvider == null || scanPaused || analysisInProgress) return;
+    private void restartFeedbackClock() {
+        mainHandler.removeCallbacks(progressReminder);
+        mainHandler.removeCallbacks(assistanceReminder);
+        if (resultDelivered || destroyed) return;
+        manualHelpShown = false;
+        findViewById(R.id.button_landmark_scan_manual).setVisibility(View.GONE);
+        mainHandler.postDelayed(progressReminder, NbB2QrScanPolicy.PROGRESS_INTERVAL_MS);
+        mainHandler.postDelayed(assistanceReminder, NbB2QrScanPolicy.ASSISTANCE_AFTER_MS);
+    }
+
+    private void announceStillSearching() {
+        if (resultDelivered || destroyed || manualHelpShown) return;
+        tts.speak("還沒找到，請繼續慢慢轉動。", android.speech.tts.TextToSpeech.QUEUE_ADD, "locator_scan_wait");
+        mainHandler.postDelayed(progressReminder, NbB2QrScanPolicy.PROGRESS_INTERVAL_MS);
+    }
+
+    private void showAssistanceNeeded() {
+        if (resultDelivered || destroyed) return;
+        mainHandler.removeCallbacks(progressReminder);
+        manualHelpShown = true;
+        statusView.setText("找不到 QR code，請請旁邊的人協助。仍會繼續掃描。");
+        findViewById(R.id.button_landmark_scan_manual).setVisibility(View.VISIBLE);
+        tts.speak("找不到 QR code，請請旁邊的人協助。", android.speech.tts.TextToSpeech.QUEUE_ADD, "locator_scan_assist");
+    }
+
+    private void bindCamera() {
+        if (destroyed || resultDelivered || ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
+        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
+        future.addListener(() -> {
+            try {
+                if (destroyed || resultDelivered) return;
+                cameraProvider = future.get();
+                cameraProvider.unbindAll();
+                Preview preview = new Preview.Builder().build();
+                preview.setSurfaceProvider(previewView.getSurfaceProvider());
+                ImageAnalysis analysis = new ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
+                analysis.setAnalyzer(worker, this::analyzeFrame);
+                cameraProvider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis);
+                cameraBound = true;
+                announceWhenReady();
+            } catch (Exception error) {
+                statusView.setText(getString(R.string.landmark_scan_camera_failed, messageOf(error)));
+            }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void analyzeFrame(@NonNull ImageProxy imageProxy) {
+        if (resultDelivered || !resourcesReady || !frameBusy.compareAndSet(false, true)) { imageProxy.close(); return; }
+        if (imageProxy.getImage() == null) { frameBusy.set(false); imageProxy.close(); return; }
+        InputImage image = InputImage.fromMediaImage(imageProxy.getImage(), imageProxy.getImageInfo().getRotationDegrees());
+        Task<List<Barcode>> task = barcodeScanner.process(image);
+        task.addOnSuccessListener(worker, barcodes -> {
+            for (Barcode barcode : barcodes) {
+                String raw = barcode.getRawValue();
+                if (!NbB2QrScanPolicy.hasNbB2Prefix(raw)) continue;
+                NbB2QrCode code = qrCodeData == null ? null : qrCodeData.resolvePayload(raw);
+                if (code != null) {
+                    runOnUiThread(() -> deliverQrStart(code));
+                    return;
+                }
+            }
+            classifyIfEnabled(imageProxy);
+        }).addOnFailureListener(error -> Log.w(TAG, "qr_analysis_failed", error))
+                .addOnCompleteListener(worker, ignored -> { frameBusy.set(false); imageProxy.close(); });
+    }
+
+    private void classifyIfEnabled(ImageProxy imageProxy) {
+        if (!visualEnabled || !classifierReady || resultDelivered) return;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastAnalysisMs < ANALYSIS_INTERVAL_MS) return;
-        if (previewWidth <= 0 || previewHeight <= 0) return;
-        long intervalMs = lastAnalysisMs == 0L ? -1L : now - lastAnalysisMs;
-        lastAnalysisMs = now;
-        analysisInProgress = true;
-        Log.d(TAG, "analysis_scheduled interval_ms=" + intervalMs + " frame_bytes=" + data.length);
-        byte[] latestFrame = data.clone(); // Camera reuses its preview buffer immediately.
-        worker.execute(() -> analyzeLatestFrame(latestFrame));
-    }
-
-    private void analyzeLatestFrame(byte[] nv21) {
+        if (now - lastClassifierAnalysisMs < ANALYSIS_INTERVAL_MS) return;
+        lastClassifierAnalysisMs = now;
         try {
-            byte[] jpeg = toJpeg(nv21, previewWidth, previewHeight);
-            LandmarkClassifier.Result result = classifier.classifyJpeg(jpeg);
+            LandmarkClassifier.Result result = classifier.classifyJpeg(toJpeg(imageProxy));
             runOnUiThread(() -> handleClassifierResult(result));
         } catch (Exception error) {
-            runOnUiThread(() -> statusView.setText(getString(R.string.landmark_scan_analysis_failed, messageOf(error))));
-        } finally {
-            analysisInProgress = false;
+            Log.w(TAG, "landmark_analysis_failed", error);
         }
     }
 
-    private static byte[] toJpeg(byte[] nv21, int width, int height) {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        new YuvImage(nv21, ImageFormat.NV21, width, height, null)
-                .compressToJpeg(new Rect(0, 0, width, height), 85, output);
-        return output.toByteArray();
-    }
-
-    /** Classifier result gate; the retained ORB matcher is intentionally not called here. */
     private void handleClassifierResult(LandmarkClassifier.Result result) {
-        if (scanPaused || resultDelivered || isFinishing()) return;
+        if (resultDelivered || isFinishing()) return;
         LandmarkClassifier.Candidate candidate = result.first();
         NbB2VisualLandmarkStartProvider.Start start = candidate == null || startProvider == null ? null
                 : startProvider.resolve(candidate.label, Double.NaN);
         boolean accepted = candidate != null && start != null && LandmarkClassificationPolicy.frameAccepted(
                 candidate.label, candidate.probability, result.margin, start.available);
         int count = classifierTracker.accept(candidate == null ? null : candidate.label, accepted);
-        Log.d("LandmarkCls", "top1=" + (candidate == null ? "-" : candidate.label)
-                + " conf=" + (candidate == null ? 0f : candidate.probability)
-                + " margin=" + result.margin + " consecutive=" + count + "/" + REQUIRED_STABLE_ANALYSES
-                + " accepted=" + accepted + " inference_ms=" + result.inferenceMs);
-        if (!accepted) {
-            recordRejection(candidate == null ? "classifier_no_candidate" : "classifier_rejected");
-            resetEvidence(getString(R.string.landmark_scan_unconfirmed));
-            return;
-        }
-        statusView.setText(getString(R.string.landmark_scan_progress, count, REQUIRED_STABLE_ANALYSES));
+        Log.d("LandmarkCls", "top1=" + (candidate == null ? "-" : candidate.label) + " conf="
+                + (candidate == null ? 0f : candidate.probability) + " margin=" + result.margin
+                + " consecutive=" + count + "/" + REQUIRED_STABLE_ANALYSES + " accepted=" + accepted
+                + " inference_ms=" + result.inferenceMs);
         progressBadgeView.setText("視覺地標 " + count + "/" + REQUIRED_STABLE_ANALYSES);
-        if (!classifierTracker.confirmed()) return;
-        scanPaused = true;
-        pendingStart = start;
-        candidateView.setText(getString(R.string.landmark_scan_candidate, start.landmarkId, start.x, start.y));
-        Log.i(TAG, "classifier_confirmed landmark=" + start.landmarkId + " confidence=" + candidate.probability
-                + " margin=" + result.margin + " inference_ms=" + result.inferenceMs);
-        returnStartOnce();
+        if (!accepted) { recordRejection("classifier_rejected"); return; }
+        if (classifierTracker.confirmed()) deliverLandmarkStart(start);
     }
 
-    private void resetEvidence(String message) {
-        classifierTracker.reset();
-        if (progressBadgeView != null) progressBadgeView.setText("視覺地標 0/" + REQUIRED_STABLE_ANALYSES);
-        pendingStart = null;
-        candidateView.setText("");
-        statusView.setText(message);
-    }
-
-    private void resumeScan() {
-        if (resultDelivered) return;
-        scanPaused = false;
-        resetEvidence(getString(R.string.landmark_scan_prompt));
-        tts.speak(getString(R.string.landmark_scan_prompt), TextToSpeech.QUEUE_FLUSH, "landmark_scan_retry");
-        scheduleTimeout();
-    }
-
-    private void returnStartOnce() {
-        if (pendingStart == null || !pendingStart.available) return;
+    private void deliverQrStart(NbB2QrCode code) {
         if (resultDelivered) return;
         resultDelivered = true;
-        Log.i(TAG, "return_landmark_once landmark=" + pendingStart.landmarkId + " scan_elapsed_ms="
-                + (SystemClock.elapsedRealtime() - scanRequestedAtMs));
+        qrBadgeView.setText("QR code 已確認");
+        finishWithResult(new Intent().putExtra(QrScanActivity.EXTRA_QR_VALUE, code.payload));
+    }
+
+    private void deliverLandmarkStart(NbB2VisualLandmarkStartProvider.Start start) {
+        if (resultDelivered || start == null || !start.available) return;
+        resultDelivered = true;
+        Intent data = new Intent().putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_ID, start.landmarkId);
+        if (start.hasYaw()) data.putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_YAW_DEG, start.yawDeg);
+        finishWithResult(data);
+    }
+
+    private void requestManualStart() {
+        if (resultDelivered) return;
+        resultDelivered = true;
+        finishWithResult(new Intent().putExtra(EXTRA_MANUAL_START_REQUESTED, true));
+    }
+
+    private void finishWithResult(Intent data) {
         mainHandler.removeCallbacksAndMessages(null);
-        releaseCamera();
-        Intent data = new Intent()
-                .putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_ID, pendingStart.landmarkId);
-        if (pendingStart.hasYaw()) {
-            data.putExtra(VoiceNavigationDemoActivity.EXTRA_VISUAL_LANDMARK_YAW_DEG, pendingStart.yawDeg);
-        }
+        unbindCamera();
         setResult(RESULT_OK, data);
         finish();
     }
 
-    private void scheduleTimeout() {
-        mainHandler.removeCallbacksAndMessages(null);
-        mainHandler.postDelayed(() -> {
-            if (resultDelivered || isFinishing()) return;
-            scanPaused = true;
-            Log.w(TAG, "scan_timeout_ms=" + SCAN_TIMEOUT_MS + " rejection_counts=" + rejectionCounts);
-            statusView.setText(R.string.landmark_scan_timeout);
-            setResult(RESULT_CANCELED);
-            finish();
-        }, SCAN_TIMEOUT_MS);
-    }
-
-    private void recordRejection(String reason) {
-        String key = reason == null || reason.isEmpty() ? "unknown" : reason;
-        rejectionCounts.put(key, rejectionCounts.containsKey(key) ? rejectionCounts.get(key) + 1 : 1);
-    }
-
-    private void openBackCameraIfReady() {
-        if (!surfaceReady || camera != null || ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
-        int back = findBackCamera();
-        if (back < 0) { statusView.setText(R.string.landmark_scan_no_camera); return; }
-        try {
-            camera = Camera.open(back);
-            camera.setDisplayOrientation(90);
-            camera.setPreviewDisplay(surfaceHolder);
-            Camera.Size size = camera.getParameters().getPreviewSize();
-            previewWidth = size.width;
-            previewHeight = size.height;
-            camera.setPreviewCallback(this::onPreviewFrame);
-            camera.startPreview();
-            announceWhenReady();
-        } catch (Exception error) {
-            releaseCamera();
-            statusView.setText(getString(R.string.landmark_scan_camera_failed, messageOf(error)));
-        }
-    }
-
-    private int findBackCamera() {
-        Camera.CameraInfo info = new Camera.CameraInfo();
-        for (int index = 0; index < Camera.getNumberOfCameras(); index++) {
-            Camera.getCameraInfo(index, info);
-            if (info.facing == Camera.CameraInfo.CAMERA_FACING_BACK) return index;
-        }
-        return -1;
-    }
-
-    private void ensureCameraPermission() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openBackCameraIfReady();
+    private void requestCameraPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bindCamera();
         else ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
     }
 
-    @Override public void surfaceCreated(@NonNull SurfaceHolder holder) { surfaceReady = true; ensureCameraPermission(); }
-    @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width, int height) { }
-    @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) { surfaceReady = false; releaseCamera(); }
-    @Override protected void onResume() { super.onResume(); ensureCameraPermission(); }
-    @Override protected void onPause() { releaseCamera(); super.onPause(); }
-    @Override protected void onDestroy() { mainHandler.removeCallbacksAndMessages(null); tts.stop(); tts.release(this); classifier.close(); worker.shutdownNow(); super.onDestroy(); }
-    private void releaseCamera() { if (camera == null) return; camera.setPreviewCallback(null); try { camera.stopPreview(); } catch (RuntimeException ignored) { } camera.release(); camera = null; }
+    private void returnToDestinationAfterPermissionDenied() {
+        tts.speak("需要相機權限才能定位", android.speech.tts.TextToSpeech.QUEUE_FLUSH, "locator_camera_denied");
+        mainHandler.postDelayed(() -> { if (!isFinishing()) finish(); }, 1600L);
+    }
+
+    @Override protected void onResume() { super.onResume(); requestCameraPermission(); }
+    @Override protected void onPause() { unbindCamera(); super.onPause(); }
+    @Override protected void onDestroy() {
+        destroyed = true; mainHandler.removeCallbacksAndMessages(null); unbindCamera();
+        if (barcodeScanner != null) barcodeScanner.close(); classifier.close(); tts.stop(); tts.release(this); worker.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void unbindCamera() {
+        cameraBound = false;
+        if (cameraProvider != null) cameraProvider.unbindAll();
+    }
+
+    @Override public void onBackPressed() { setResult(RESULT_CANCELED); super.onBackPressed(); }
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == CAMERA_PERMISSION_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) openBackCameraIfReady();
-        else if (requestCode == CAMERA_PERMISSION_REQUEST) { statusView.setText(R.string.landmark_scan_permission_denied); setResult(RESULT_CANCELED); finish(); }
+        if (requestCode == CAMERA_PERMISSION_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) bindCamera();
+        else if (requestCode == CAMERA_PERMISSION_REQUEST) returnToDestinationAfterPermissionDenied();
     }
-    @Override @SuppressWarnings("deprecation")
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_NAVIGATION_QR) return;
-        if (resultCode == RESULT_OK && data != null && data.hasExtra(QrScanActivity.EXTRA_QR_VALUE)) {
-            Intent result = new Intent().putExtra(QrScanActivity.EXTRA_QR_VALUE,
-                    data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE));
-            setResult(RESULT_OK, result);
-            finish();
-        } else resumeScan();
+
+    private static byte[] toJpeg(ImageProxy image) {
+        int width = image.getWidth(), height = image.getHeight();
+        byte[] nv21 = new byte[width * height * 3 / 2];
+        copyPlane(image.getPlanes()[0], width, height, nv21, 0);
+        copyChroma(image.getPlanes()[2], image.getPlanes()[1], width, height, nv21, width * height);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        new YuvImage(nv21, ImageFormat.NV21, width, height, null).compressToJpeg(new Rect(0, 0, width, height), 85, output);
+        return output.toByteArray();
     }
+
+    private static void copyPlane(ImageProxy.PlaneProxy plane, int width, int height, byte[] output, int offset) {
+        ByteBuffer buffer = plane.getBuffer(); int rowStride = plane.getRowStride(), pixelStride = plane.getPixelStride();
+        for (int row = 0; row < height; row++) for (int col = 0; col < width; col++)
+            output[offset + row * width + col] = buffer.get(row * rowStride + col * pixelStride);
+    }
+    private static void copyChroma(ImageProxy.PlaneProxy v, ImageProxy.PlaneProxy u, int width, int height, byte[] output, int offset) {
+        ByteBuffer vb = v.getBuffer(), ub = u.getBuffer(); int vw = width / 2, vh = height / 2;
+        for (int row = 0; row < vh; row++) for (int col = 0; col < vw; col++) {
+            int dest = offset + (row * vw + col) * 2;
+            output[dest] = vb.get(row * v.getRowStride() + col * v.getPixelStride());
+            output[dest + 1] = ub.get(row * u.getRowStride() + col * u.getPixelStride());
+        }
+    }
+
+    private void recordRejection(String reason) { rejectionCounts.put(reason, rejectionCounts.containsKey(reason) ? rejectionCounts.get(reason) + 1 : 1); }
     private static String messageOf(Exception error) { return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage(); }
 }

@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.arcore)
     implementation(libs.code.scanner)
+    implementation(libs.barcode.scanning)
     implementation(libs.opencv)
     implementation(libs.tflite)
     implementation(libs.camera.core)

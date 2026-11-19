@@ -10,6 +10,7 @@ constraintlayout = "2.2.1"
 arcore = "1.56.0"
 json = "20250517"
 codeScanner = "16.1.0"
+barcodeScanning = "17.3.0"
 opencv = "4.13.0"
 tflite = "2.16.1"
 camerax = "1.6.2"
@@ -25,6 +26,7 @@ constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayo
 arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
 json = { group = "org.json", name = "json", version.ref = "json" }
 code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "barcodeScanning" }
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
 tflite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
 camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }

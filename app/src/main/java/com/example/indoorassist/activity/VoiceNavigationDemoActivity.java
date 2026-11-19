@@ -84,7 +84,6 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     private static final int MODE_CONFIRMATION = 2;
     private static final int MODE_NAVIGATION = 4;
     private static final int REQUEST_SCAN_SURROUNDINGS = 902;
-    private static final int REQUEST_SCAN_QR_START = 903;
     private static final int REQUEST_LOCATION_METHOD = 904;
     private static final long STOP_CONFIRM_TIMEOUT_MS = 5_000L;
     private static final String UTTERANCE_PROMPT_PREFIX = "voice_demo_prompt_";
@@ -347,7 +346,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
                         "QR 起點", "", scannedQrStart.x, scannedQrStart.y, false);
                 startNavigationImmediatelyAfterPlanning = true;
                 planRouteFromManualStart();
-            } else openLocationMethodScreen();
+            } else openInAppLocator(isVisualLocationEnabled());
             } else if (spokenText.contains("不是") || spokenText.contains("不對")
                     || spokenText.contains("重新選擇") || spokenText.contains("取消")) {
                 requestedDestination = null;
@@ -370,19 +369,21 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     }
 
     private void openSurroundingsScanner() {
-        stopSpeechAndTts();
-        if (!isVisualLocationEnabled()) { openLocationMethodScreen(); return; }
-        long requestedAt = SystemClock.elapsedRealtime();
-        Log.i(TAG, "scan_surroundings_requested");
-        startActivityForResult(new Intent(this, VisualLandmarkScanActivity.class)
-                .putExtra(VisualLandmarkScanActivity.EXTRA_SCAN_REQUESTED_AT_MS, requestedAt), REQUEST_SCAN_SURROUNDINGS);
+        openInAppLocator(isVisualLocationEnabled());
     }
 
-    /** The scan is only started after LocationMethodActivity has made one explicit selection. */
+    /** QR-only start source for the tapped location-method flow; it remains in the same camera UI. */
     private void openQrStartScanner() {
+        openInAppLocator(false);
+    }
+
+    private void openInAppLocator(boolean includeVisualLandmarks) {
         stopSpeechAndTts();
-        Log.i(TAG, "scan_qr_start_requested");
-        startActivityForResult(new Intent(this, QrScanActivity.class), REQUEST_SCAN_QR_START);
+        long requestedAt = SystemClock.elapsedRealtime();
+        Log.i(TAG, "in_app_locator_requested visual=" + includeVisualLandmarks);
+        startActivityForResult(new Intent(this, VisualLandmarkScanActivity.class)
+                .putExtra(VisualLandmarkScanActivity.EXTRA_SCAN_REQUESTED_AT_MS, requestedAt)
+                .putExtra(VisualLandmarkScanActivity.EXTRA_ENABLE_VISUAL, includeVisualLandmarks), REQUEST_SCAN_SURROUNDINGS);
     }
 
     private void showManualStartPicker() {
@@ -473,7 +474,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         statusView.setText(getString(R.string.voice_demo_planning_destination, requestedDestination.requestedName));
         String utteranceId = "voice_demo_destination_" + (++utteranceSequence);
         pendingDestinationPlanUtteranceId = utteranceId;
-        if (!ttsReady || ttsManager.speak(getString(R.string.voice_demo_going_to, requestedDestination.requestedName),
+        String startName = selectedStart.name == null || selectedStart.name.isEmpty() ? selectedStart.id : selectedStart.name;
+        String message = "已確認位置：" + startName + "。開始導航。前往" + requestedDestination.requestedName + "。";
+        if (!ttsReady || ttsManager.speak(message,
                 TextToSpeech.QUEUE_FLUSH, utteranceId) != TextToSpeech.SUCCESS) {
             pendingDestinationPlanUtteranceId = null;
             planRouteFromManualStart();
@@ -1165,11 +1168,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
             }
             return;
         }
-        if (requestCode == REQUEST_SCAN_QR_START) {
-            handleQrStartResult(resultCode, data);
+        if (requestCode != REQUEST_SCAN_SURROUNDINGS) return;
+        // The locator owns a CameraX preview and returns either QR, landmark, or explicit manual action.
+        if (resultCode == RESULT_OK && data != null && data.getBooleanExtra(VisualLandmarkScanActivity.EXTRA_MANUAL_START_REQUESTED, false)) {
+            showManualStartPicker();
             return;
         }
-        if (requestCode != REQUEST_SCAN_SURROUNDINGS) return;
         if (resultCode == RESULT_OK && data != null && data.hasExtra(QrScanActivity.EXTRA_QR_VALUE)) {
             handleQrStartResult(resultCode, data);
             return;
@@ -1177,8 +1181,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         // The scan screen temporarily owns the shared TTS listener; restore ours before any prompt.
         if (ttsReady) configureTtsListener();
         if (resultCode != RESULT_OK || data == null || landmarkStartProvider == null) {
-            Log.i(TAG, "scan_result_not_available result_code=" + resultCode + "; returning_to_start_choice");
-            openLocationMethodScreen();
+            Log.i(TAG, "scan_result_not_available result_code=" + resultCode + "; returning_to_destination");
+            returnToDestinationPage();
             return;
         }
         String landmarkId = data.getStringExtra(EXTRA_VISUAL_LANDMARK_ID);
@@ -1187,7 +1191,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         visualStart = landmarkStartProvider.resolve(landmarkId, yaw);
         if (!visualStart.available) {
             visualStart = null;
-            openLocationMethodScreen();
+            returnToDestinationPage();
             return;
         }
         scannedQrStart = null;
@@ -1200,15 +1204,16 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
             showDestinationMenuAfterLocation();
             promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, selectedStart.name), MODE_DESTINATION);
         } else {
-            speak("已確認位置：" + selectedStart.name + "。開始導航。");
-            planRouteFromManualStart();
+            navHaptics.play(NavScreenModel.Haptic.SHORT_1);
+            startNavigationImmediatelyAfterPlanning = true;
+            announceDestinationThenPlan();
         }
     }
 
     private void handleQrStartResult(int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null || qrCodeData == null) {
             Log.i(TAG, "qr_start_not_available result_code=" + resultCode);
-            openLocationMethodScreen();
+            returnToDestinationPage();
             return;
         }
         String rawPayload = data.getStringExtra(QrScanActivity.EXTRA_QR_VALUE);
@@ -1227,11 +1232,22 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
         if (requestedDestination != null) {
             // A QR code supplies a confirmed yaw, so it can begin the first route segment directly.
             startNavigationImmediatelyAfterPlanning = true;
+            navHaptics.play(NavScreenModel.Haptic.SHORT_1);
             announceDestinationThenPlan();
         } else {
             showDestinationMenuAfterLocation();
             promptAndListen(getString(R.string.voice_demo_prompt_destination_after_location, resolved.name), MODE_DESTINATION);
         }
+    }
+
+    private void returnToDestinationPage() {
+        stopSpeechAndTts();
+        selectedStart = null;
+        visualStart = null;
+        scannedQrStart = null;
+        requestedDestination = null;
+        showDestinationMenuBeforeLocation();
+        promptAndListen(getString(R.string.voice_demo_prompt_destination), MODE_DESTINATION);
     }
 
     private void announceInvalidQrAndRescan() {
