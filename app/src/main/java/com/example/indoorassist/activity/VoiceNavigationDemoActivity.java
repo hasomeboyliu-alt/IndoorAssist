@@ -1143,7 +1143,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
 
     private boolean isVisualLocationEnabled() {
         return VisualLocationAvailability.isEnabled(getSharedPreferences("advanced_settings", MODE_PRIVATE)
-                .getBoolean("visual_landmark_location", false));
+                .getBoolean("visual_landmark_location", true));
     }
 
     private void requestStopConfirmation() {

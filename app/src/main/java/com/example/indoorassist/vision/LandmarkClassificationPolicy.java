@@ -4,9 +4,11 @@ import java.util.List;
 
 /** Conservative acceptance gate for the unvalidated classifier model. */
 public final class LandmarkClassificationPolicy {
-    public static final float CONF_MIN = 0.80f;
+    /** Day-2 sequence validation: five samples at 3 FPS, confidence at least .95. */
+    public static final float CONF_MIN = 0.95f;
     public static final float MARGIN_MIN = 0.30f;
-    public static final int CONSECUTIVE = 3;
+    public static final int CONSECUTIVE = 5;
+    public static final long MIN_SAMPLE_INTERVAL_MS = 333L;
     /** Enabled by flow-v2; a user preference remains available as an immediate field fallback. */
     public static final boolean VISUAL_LANDMARK_ENABLED_IN_NAV = true;
 
@@ -15,6 +17,11 @@ public final class LandmarkClassificationPolicy {
     public static boolean frameAccepted(String label, float confidence, float margin, boolean existsInIndex) {
         return label != null && !"other".equalsIgnoreCase(label) && existsInIndex
                 && confidence >= CONF_MIN && margin >= MARGIN_MIN;
+    }
+
+    /** Only sampled frames participate in the consecutive-frame decision. */
+    public static boolean shouldSample(long lastSampleAtMs, long nowMs) {
+        return lastSampleAtMs <= 0L || nowMs - lastSampleAtMs >= MIN_SAMPLE_INTERVAL_MS;
     }
 
     public static final class ConsecutiveTracker {

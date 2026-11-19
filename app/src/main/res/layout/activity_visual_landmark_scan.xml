@@ -71,7 +71,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
         <TextView android:id="@+id/text_landmark_scan_qr_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@color/nav_bg" android:padding="10dp" android:text="QR code 搜尋中" android:textColor="@color/indoor_text_primary" android:textSize="16sp" />
-        <TextView android:id="@+id/text_landmark_scan_progress_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@color/nav_bg" android:padding="10dp" android:text="視覺地標 0/3" android:textColor="@color/indoor_primary" android:textSize="16sp" />
+        <TextView android:id="@+id/text_landmark_scan_progress_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@color/nav_bg" android:padding="10dp" android:text="視覺地標 0/5" android:textColor="@color/indoor_primary" android:textSize="16sp" />
     </LinearLayout>
 
     <LinearLayout

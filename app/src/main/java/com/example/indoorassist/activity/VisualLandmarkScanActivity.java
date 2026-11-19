@@ -74,8 +74,8 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     public static final String EXTRA_QR_PAYLOAD = "locator_qr_payload";
     private static final String TAG = "IA-LocatorScan";
     private static final int CAMERA_PERMISSION_REQUEST = 3102;
-    private static final long ANALYSIS_INTERVAL_MS = 500L;
-    private static final int REQUIRED_STABLE_ANALYSES = 3;
+    private static final long ANALYSIS_INTERVAL_MS = LandmarkClassificationPolicy.MIN_SAMPLE_INTERVAL_MS;
+    private static final int REQUIRED_STABLE_ANALYSES = LandmarkClassificationPolicy.CONSECUTIVE;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -171,9 +171,9 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
         if (resultDelivered || destroyed) return;
         mainHandler.removeCallbacks(progressReminder);
         manualHelpShown = true;
-        statusView.setText("找不到 QR code，請請旁邊的人協助。仍會繼續掃描。");
+        statusView.setText("找不到位置，請改用 QR code，或請旁邊的人協助。仍會繼續掃描。");
         findViewById(R.id.button_landmark_scan_manual).setVisibility(View.VISIBLE);
-        tts.speak("找不到 QR code，請請旁邊的人協助。", android.speech.tts.TextToSpeech.QUEUE_ADD, "locator_scan_assist");
+        tts.speak("找不到位置，請改用 QR code，或請旁邊的人協助。", android.speech.tts.TextToSpeech.QUEUE_ADD, "locator_scan_assist");
     }
 
     private void bindCamera() {
@@ -221,7 +221,7 @@ public final class VisualLandmarkScanActivity extends AppCompatActivity implemen
     private void classifyIfEnabled(ImageProxy imageProxy) {
         if (!visualEnabled || !classifierReady || resultDelivered) return;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastClassifierAnalysisMs < ANALYSIS_INTERVAL_MS) return;
+        if (!LandmarkClassificationPolicy.shouldSample(lastClassifierAnalysisMs, now)) return;
         lastClassifierAnalysisMs = now;
         try {
             LandmarkClassifier.Result result = classifier.classifyJpeg(toJpeg(imageProxy));

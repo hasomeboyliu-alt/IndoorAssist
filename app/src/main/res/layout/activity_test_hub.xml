@@ -28,8 +28,8 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="20dp"
-        android:contentDescription="鏡頭定位使用視覺地標"
-        android:text="鏡頭定位使用視覺地標"
+        android:contentDescription="鏡頭定位使用視覺地標，實驗功能"
+        android:text="鏡頭定位使用視覺地標（實驗功能）"
         android:textColor="@color/indoor_text_primary"
         android:textSize="18sp" />
 

@@ -20,7 +20,7 @@ public final class TestHubActivity extends AppCompatActivity {
         setContentView(R.layout.activity_test_hub);
         androidx.appcompat.widget.SwitchCompat visualSwitch = findViewById(R.id.switch_visual_landmark_location);
         android.content.SharedPreferences preferences = getSharedPreferences("advanced_settings", MODE_PRIVATE);
-        visualSwitch.setChecked(preferences.getBoolean("visual_landmark_location", false));
+        visualSwitch.setChecked(preferences.getBoolean("visual_landmark_location", true));
         visualSwitch.setOnCheckedChangeListener((button, enabled) -> preferences.edit()
                 .putBoolean("visual_landmark_location", enabled).apply());
         EditText strideInput = findViewById(R.id.input_stride_m);

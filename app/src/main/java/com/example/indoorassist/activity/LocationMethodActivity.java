@@ -53,7 +53,7 @@ public final class LocationMethodActivity extends AppCompatActivity {
         String destination = getIntent().getStringExtra(EXTRA_DESTINATION_NAME);
         ((android.widget.TextView) findViewById(R.id.text_location_method_destination)).setText(destination == null ? "" : destination);
         visualEnabled = VisualLocationAvailability.isEnabled(getSharedPreferences("advanced_settings", MODE_PRIVATE)
-                .getBoolean("visual_landmark_location", false));
+                .getBoolean("visual_landmark_location", true));
         findViewById(R.id.button_location_method_back).setOnClickListener(view -> finish());
         findViewById(R.id.button_location_method_qr).setOnClickListener(view -> finishWith(METHOD_QR));
         findViewById(R.id.button_location_method_manual).setOnClickListener(view -> finishWith(METHOD_MANUAL));

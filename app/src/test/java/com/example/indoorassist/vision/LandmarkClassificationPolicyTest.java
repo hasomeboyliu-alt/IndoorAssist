@@ -26,22 +26,38 @@ public class LandmarkClassificationPolicyTest {
     }
 
     @Test public void policyRequiresConfidenceMarginAndIndexCoordinate() {
-        assertTrue(LandmarkClassificationPolicy.frameAccepted("P031", .80f, .30f, true));
-        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .79f, .50f, true));
-        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .90f, .29f, true));
-        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .90f, .50f, false));
+        assertTrue(LandmarkClassificationPolicy.frameAccepted("P031", .95f, .30f, true));
+        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .949f, .50f, true));
+        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .99f, .29f, true));
+        assertFalse(LandmarkClassificationPolicy.frameAccepted("P031", .99f, .50f, false));
     }
 
-    @Test public void rejectsOtherAndRequiresThreeConsecutiveFrames() {
+    @Test public void rejectsOtherAndRequiresFiveConsecutiveSampledFrames() {
         assertFalse(LandmarkClassificationPolicy.frameAccepted("other", .99f, .99f, true));
         LandmarkClassificationPolicy.ConsecutiveTracker tracker = new LandmarkClassificationPolicy.ConsecutiveTracker();
         assertEquals(1, tracker.accept("P031", true));
         assertEquals(2, tracker.accept("P031", true));
+        assertEquals(3, tracker.accept("P031", true));
+        assertEquals(4, tracker.accept("P031", true));
         assertFalse(tracker.confirmed());
         assertEquals(0, tracker.accept("P031", false));
         assertEquals(1, tracker.accept("P031", true));
         assertEquals(2, tracker.accept("P031", true));
         assertEquals(3, tracker.accept("P031", true));
+        assertEquals(4, tracker.accept("P031", true));
+        assertFalse(tracker.confirmed());
+        assertEquals(5, tracker.accept("P031", true));
         assertTrue(tracker.confirmed());
+    }
+
+    @Test public void sampleIntervalSkipsIntermediateFramesWithoutChangingConsensus() {
+        assertTrue(LandmarkClassificationPolicy.shouldSample(0L, 1L));
+        assertFalse(LandmarkClassificationPolicy.shouldSample(1_000L, 1_332L));
+        assertTrue(LandmarkClassificationPolicy.shouldSample(1_000L, 1_333L));
+        LandmarkClassificationPolicy.ConsecutiveTracker tracker = new LandmarkClassificationPolicy.ConsecutiveTracker();
+        tracker.accept("P031", true); // sampled frame 1
+        // An unsampled frame is intentionally not offered to the tracker.
+        assertEquals(2, tracker.accept("P031", true)); // sampled frame 2
+        assertEquals(0, tracker.accept("P031", false)); // a sampled rejection resets it.
     }
 }
