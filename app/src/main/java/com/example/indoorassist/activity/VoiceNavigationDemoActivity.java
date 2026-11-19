@@ -584,6 +584,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
             showNavigationTemplate();
             if (startNavigationImmediatelyAfterPlanning) {
                 startNavigationImmediatelyAfterPlanning = false;
+                // Make all first-segment UI available immediately. The summary remains the
+                // active TTS utterance; its onDone callback will speak this same first segment.
+                renderInstructionState(false);
                 announceRouteSummaryThenStart();
             } else renderLocatedState(direction);
             announceVisualStart = false;
@@ -788,33 +791,43 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
     }
 
     private void renderInstructionState() {
+        renderInstructionState(true);
+    }
+
+    /** @param announce false when a route summary is still speaking but the UI must be ready. */
+    private void renderInstructionState(boolean announce) {
         if (currentRoute == null || currentInstructions == null || currentInstructions.isEmpty()) return;
         navigationCommandMode = true;
         navigationArrived = false;
         instructionIndex = Math.max(0, Math.min(instructionIndex, currentInstructions.size() - 1));
         NbB2RouteGuidance.Step guidanceStep = currentGuidanceStep();
         if (guidanceStep != null) {
-            startStepEstimation(guidanceStep.distanceM);
+            if (announce) startStepEstimation(guidanceStep.distanceM);
             currentInstructions.set(instructionIndex, guidanceStep.spoken(guidanceStep.distanceM));
         }
         String instruction = currentInstructions.get(instructionIndex);
         boolean left = instruction.contains("左轉") || instruction.contains("向左");
         boolean right = instruction.contains("右轉") || instruction.contains("向右");
         if (left || right) {
-            renderTurnAheadState(instruction);
+            renderTurnAheadState(instruction, announce);
             return;
         }
-        navRenderer.render(NavScreenModel.forState(NavUiState.NAVIGATING)
+        NavScreenModel model = NavScreenModel.forState(NavUiState.NAVIGATING)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
                 .trackingBadge(stepSensorRegistered ? getString(R.string.nav_badge_step_estimate) : getString(R.string.nav_badge_manual))
                 .instruction(getString(R.string.nav_instruction_straight), instruction)
                 .progress(getString(R.string.nav_segment, instructionIndex + 1, currentInstructions.size()),
                         guidanceStep == null ? null : getString(R.string.nav_remaining, guidanceStep.distanceM), progressPercent())
                 .ttsText(instruction)
-                .build());
+                .build();
+        if (announce) navRenderer.render(model); else navRenderer.renderSilently(model);
     }
 
     private void renderTurnAheadState(String instruction) {
+        renderTurnAheadState(instruction, true);
+    }
+
+    private void renderTurnAheadState(String instruction, boolean announce) {
         if (currentRoute == null) return;
         navigationCommandMode = true;
         navigationArrived = false;
@@ -827,7 +840,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity implements Se
                 .progress(getString(R.string.nav_segment, instructionIndex + 1, currentInstructions == null ? 1 : currentInstructions.size()),
                         null, progressPercent())
                 .ttsText(instruction);
-        navRenderer.render(builder.build());
+        if (announce) navRenderer.render(builder.build()); else navRenderer.renderSilently(builder.build());
     }
 
     private void renderTrackingLostState() {

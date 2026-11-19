@@ -92,6 +92,15 @@ public final class NavScreenRenderer {
     }
 
     public void render(NavScreenModel model) {
+        render(model, true);
+    }
+
+    /** Draws a complete navigation state without interrupting an already-playing route summary. */
+    public void renderSilently(NavScreenModel model) {
+        render(model, false);
+    }
+
+    private void render(NavScreenModel model, boolean announce) {
         current = model;
         title.setText(model.title);
         badge.setText(model.trackingBadge);
@@ -113,12 +122,14 @@ public final class NavScreenRenderer {
             setOptionalText(remaining, model.remaining);
             progress.setProgressCompat(model.progressPercent == null ? 0 : model.progressPercent, false);
         } else progressZone.setVisibility(View.GONE);
-        tts.stop();
-        if (model.ttsText != null && !model.ttsText.isEmpty()) {
-            tts.speak(model.ttsText, android.speech.tts.TextToSpeech.QUEUE_FLUSH,
-                    "nav_template_" + System.nanoTime());
+        if (announce) {
+            tts.stop();
+            if (model.ttsText != null && !model.ttsText.isEmpty()) {
+                tts.speak(model.ttsText, android.speech.tts.TextToSpeech.QUEUE_FLUSH,
+                        "nav_template_" + System.nanoTime());
+            }
+            haptics.play(model.haptic);
         }
-        haptics.play(model.haptic);
     }
 
     public void repeat() {
