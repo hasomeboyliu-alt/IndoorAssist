@@ -49,10 +49,16 @@ public final class LandmarkClassifier implements AutoCloseable {
         }
         labels = readLines(context, LABELS_ASSET);
         int classes = outputShape.length > 1 ? outputShape[1] : -1;
-        if (classes != labels.size()) throw new IllegalArgumentException("模型輸出類別數與 labels.txt 不一致：" + classes + " / " + labels.size());
+        validateOutputClassCount(classes, labels.size());
         Log.d(TAG, "model_structure input=" + java.util.Arrays.toString(inputShape)
                 + " input_dtype=" + inputDataType + " output=" + java.util.Arrays.toString(outputShape)
                 + " output_dtype=" + outputDataType + " labels=" + labels.size());
+    }
+
+    /** Kept Android-free so the model/labels contract is checked by JVM tests. */
+    static void validateOutputClassCount(int outputClasses, int labelCount) {
+        if (outputClasses != labelCount) throw new IllegalArgumentException(
+                "模型輸出類別數與 labels.txt 不一致：" + outputClasses + " / " + labelCount);
     }
 
     public Result classifyJpeg(byte[] jpeg) throws Exception {

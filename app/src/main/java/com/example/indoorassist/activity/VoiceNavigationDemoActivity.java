@@ -3,6 +3,11 @@ package com.example.indoorassist.activity;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -40,6 +45,8 @@ import com.example.indoorassist.navigation.NavigationNextAction;
 import com.example.indoorassist.navigation.nbb2.NbB2Route;
 import com.example.indoorassist.navigation.nbb2.NbB2RoutePlanner;
 import com.example.indoorassist.navigation.nbb2.NbB2LandmarkGuidance;
+import com.example.indoorassist.navigation.nbb2.NbB2RouteGuidance;
+import com.example.indoorassist.navigation.StepDistanceEstimator;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCode;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeData;
 import com.example.indoorassist.navigation.nbb2.NbB2QrCodeRepository;
@@ -53,7 +60,7 @@ import com.example.indoorassist.navigation.ui.NavUiState;
 import com.example.indoorassist.navigation.ui.NavigationCameraPreviewController;
 import com.example.indoorassist.speech.TtsManager;
 import com.example.indoorassist.speech.VoiceRecognitionGate;
-import com.example.indoorassist.vision.LandmarkClassificationPolicy;
+import com.example.indoorassist.vision.VisualLocationAvailability;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -66,12 +73,13 @@ import java.util.concurrent.Executors;
  * Manual-start NB B2 navigation demonstration. This screen has no live location or heading
  * provider: it explicitly asks the tester to select a known map point and align manually.
  */
-public class VoiceNavigationDemoActivity extends AppCompatActivity {
+public class VoiceNavigationDemoActivity extends AppCompatActivity implements SensorEventListener {
     private static final String TAG = "IA-VoiceNav";
     public static final String EXTRA_VISUAL_LANDMARK_ID = "visual_landmark_id";
     public static final String EXTRA_VISUAL_LANDMARK_YAW_DEG = "visual_landmark_yaw_deg";
     private static final int REQUEST_RECORD_AUDIO = 501;
     private static final int REQUEST_NAVIGATION_CAMERA = 502;
+    private static final int REQUEST_ACTIVITY_RECOGNITION = 503;
     private static final int MODE_DESTINATION = 1;
     private static final int MODE_CONFIRMATION = 2;
     private static final int MODE_START_METHOD = 3;
@@ -93,13 +101,15 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private View navigationCameraOverlay;
     private LinearLayout controlsLayout, destinationMenuLayout, destinationSections;
     private SpeechRecognizer speechRecognizer;
-    private boolean ttsReady, mapReady, destinationFlowStarted, listening, destroyed;
+    private boolean ttsReady, mapReady, destinationFlowStarted, listening, destroyed, activityVisible;
     private boolean promptAwaitingCompletion;
     private int listeningMode = MODE_DESTINATION, instructionIndex;
     private long utteranceSequence;
     private String activePromptUtteranceId;
     private String pendingQrRescanUtteranceId;
     private String pendingDestinationPlanUtteranceId;
+    private String pendingRouteSummaryUtteranceId;
+    private String pendingNavigationMessageUtteranceId;
     private String lastListeningPrompt;
     private NbB2DestinationData destinationData;
     private NbB2RoutePlanner routePlanner;
@@ -111,6 +121,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private NbB2QrCodeData qrCodeData;
     private NbB2QrCode scannedQrStart;
     private List<String> currentInstructions;
+    private NbB2RouteGuidance.Plan routeGuidance;
+    private StepDistanceEstimator stepDistanceEstimator;
+    private SensorManager sensorManager;
+    private Sensor stepDetector;
+    private boolean stepSensorRegistered;
+    private NavHaptics navHaptics;
     private boolean announceVisualStart;
     private long routePlanningStartedAtMs;
     private NbB2NavigationProgress navigationProgress;
@@ -119,6 +135,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     private final Runnable debugPositionTick = this::emitNextDebugPosition;
     private final Runnable progressFreshnessTick = this::checkProgressFreshness;
     private final Runnable navigationListenTick = this::startNavigationCommandListening;
+    private final Runnable zeroDistanceReminderTick = this::deliverZeroDistanceReminder;
     private NavScreenRenderer navRenderer;
     private NavigationCameraPreviewController navigationCameraController;
     private boolean navigationTemplateVisible;
@@ -145,6 +162,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         navigationCameraOverlay = findViewById(R.id.navigation_camera_overlay);
         navigationCameraController = new NavigationCameraPreviewController(this,
                 (PreviewView) findViewById(R.id.navigation_camera_preview));
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        stepDetector = sensorManager == null ? null : sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
         replayButton = findViewById(R.id.button_voice_demo_replay);
         nextButton = findViewById(R.id.button_voice_demo_next);
         repeatPromptButton = findViewById(R.id.button_voice_demo_repeat_prompt);
@@ -167,7 +186,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         findViewById(R.id.button_voice_demo_debug_simulate).setVisibility(showDebug ? View.VISIBLE : View.GONE);
         findViewById(R.id.button_voice_demo_debug_stop).setVisibility(showDebug ? View.VISIBLE : View.GONE);
         findViewById(R.id.btnNavDemoAdvance).setOnClickListener(view -> nextInstruction());
-        navRenderer = new NavScreenRenderer(navigationTemplate, ttsManager, new NavHaptics(this));
+        navHaptics = new NavHaptics(this);
+        navRenderer = new NavScreenRenderer(navigationTemplate, ttsManager, navHaptics);
         navRenderer.setActionListener(new NavScreenRenderer.ActionListener() {
             @Override public void onPrimary(NavScreenModel model) { onNavigationTemplatePrimary(model); }
             @Override public void onSecondary(NavScreenModel model) { onNavigationTemplateSecondary(model); }
@@ -293,7 +313,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     private void handleSpeech(String spokenText) {
         if (listeningMode == MODE_NAVIGATION && navigationCommandMode) {
-            if (spokenText.contains("下一步")) nextInstruction();
+            if (spokenText.contains("再說一次路線")) replayRouteSummary();
+            else if (spokenText.contains("下一步")) nextInstruction();
             else if (spokenText.contains("再說一次")) replayCurrentInstruction();
             else if (spokenText.contains("停止")) requestStopConfirmation();
             else if (awaitingStopConfirmation && spokenText.contains("確定")) endNavigation();
@@ -605,7 +626,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             Log.i(TAG, "astar_planned start=" + selectedStart.id + " destination=" + route.destination.id
                     + " distance_m=" + route.lengthM + " planning_ms=" + (SystemClock.elapsedRealtime() - routePlanningStartedAtMs));
             instructionIndex = 0;
-            currentInstructions = NbB2LandmarkGuidance.withInitialHeading(route, selectedStartYawDeg());
+            routeGuidance = NbB2RouteGuidance.create(route, destinationData);
+            currentInstructions = new ArrayList<>();
+            for (NbB2RouteGuidance.Step step : routeGuidance.steps) currentInstructions.add(step.spoken(step.distanceM));
+            if (currentInstructions.isEmpty()) currentInstructions.addAll(NbB2LandmarkGuidance.withInitialHeading(route, selectedStartYawDeg()));
             stopDebugPositionSimulation();
             navigationProgress = new NbB2NavigationProgress(route, currentInstructions);
             routeSummaryView.setText(getString(R.string.voice_demo_route_summary, selectedStart.name, selectedStart.id,
@@ -620,7 +644,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             showNavigationTemplate();
             if (startNavigationImmediatelyAfterPlanning) {
                 startNavigationImmediatelyAfterPlanning = false;
-                renderInstructionState();
+                announceRouteSummaryThenStart();
             } else renderLocatedState(direction);
             announceVisualStart = false;
         });
@@ -648,6 +672,38 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (currentRoute == null || currentInstructions == null || currentInstructions.isEmpty()) return;
         updateInstructionDisplay();
         speak(currentInstructions.get(instructionIndex));
+    }
+
+    /** Summary is spoken once before the first instruction; it does not alter the A* route. */
+    private void announceRouteSummaryThenStart() {
+        if (currentRoute == null) return;
+        String summary = routeGuidance == null || routeGuidance.summary.isEmpty()
+                ? getString(R.string.nav_distance_about, currentRoute.lengthM) : routeGuidance.summary;
+        cancelListening();
+        ttsManager.stop();
+        pendingRouteSummaryUtteranceId = "voice_demo_route_summary_" + (++utteranceSequence);
+        if (!ttsReady || ttsManager.speak(summary, TextToSpeech.QUEUE_FLUSH,
+                pendingRouteSummaryUtteranceId) != TextToSpeech.SUCCESS) {
+            pendingRouteSummaryUtteranceId = null;
+            renderInstructionState();
+        }
+    }
+
+    private void replayRouteSummary() {
+        if (routeGuidance == null || routeGuidance.summary.isEmpty()) { replayCurrentInstruction(); return; }
+        cancelListening();
+        ttsManager.stop();
+        pendingNavigationMessageUtteranceId = "voice_demo_route_summary_repeat_" + (++utteranceSequence);
+        if (!ttsReady || ttsManager.speak(routeGuidance.summary, TextToSpeech.QUEUE_FLUSH,
+                pendingNavigationMessageUtteranceId) != TextToSpeech.SUCCESS) {
+            pendingNavigationMessageUtteranceId = null;
+            startNavigationCommandListening();
+        }
+    }
+
+    private NbB2RouteGuidance.Step currentGuidanceStep() {
+        return routeGuidance == null || instructionIndex < 0 || instructionIndex >= routeGuidance.steps.size()
+                ? null : routeGuidance.steps.get(instructionIndex);
     }
 
     private void nextInstruction() {
@@ -683,6 +739,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         stopSpeechAndTts();
         currentRoute = null;
         currentInstructions = null;
+        routeGuidance = null;
+        stopStepEstimation();
         navigationProgress = null;
         stopDebugPositionSimulation();
         requestedDestination = null;
@@ -700,6 +758,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         stopSpeechAndTts();
         currentRoute = null;
         currentInstructions = null;
+        routeGuidance = null;
+        stopStepEstimation();
         navigationProgress = null;
         stopDebugPositionSimulation();
         visualStart = null;
@@ -756,6 +816,11 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         navigationCommandMode = true;
         navigationArrived = false;
         instructionIndex = Math.max(0, Math.min(instructionIndex, currentInstructions.size() - 1));
+        NbB2RouteGuidance.Step guidanceStep = currentGuidanceStep();
+        if (guidanceStep != null) {
+            startStepEstimation(guidanceStep.distanceM);
+            currentInstructions.set(instructionIndex, guidanceStep.spoken(guidanceStep.distanceM));
+        }
         String instruction = currentInstructions.get(instructionIndex);
         boolean left = instruction.contains("左轉") || instruction.contains("向左");
         boolean right = instruction.contains("右轉") || instruction.contains("向右");
@@ -765,10 +830,10 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         }
         navRenderer.render(NavScreenModel.forState(NavUiState.NAVIGATING)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
-                .trackingBadge(getString(R.string.nav_badge_manual))
+                .trackingBadge(stepSensorRegistered ? getString(R.string.nav_badge_step_estimate) : getString(R.string.nav_badge_manual))
                 .instruction(getString(R.string.nav_instruction_straight), instruction)
                 .progress(getString(R.string.nav_segment, instructionIndex + 1, currentInstructions.size()),
-                        null, progressPercent())
+                        guidanceStep == null ? null : getString(R.string.nav_remaining, guidanceStep.distanceM), progressPercent())
                 .ttsText(instruction)
                 .build());
     }
@@ -805,6 +870,7 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         if (currentRoute == null) return;
         navigationCommandMode = true;
         navigationArrived = true;
+        stopStepEstimation();
         stopNavigationCameraPreview();
         navRenderer.render(NavScreenModel.forState(NavUiState.ARRIVED)
                 .title(getString(R.string.nav_title_destination, currentRoute.destination.name))
@@ -820,11 +886,91 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         return Math.min(100, Math.round((instructionIndex * 100f) / (currentInstructions.size() - 1)));
     }
 
+    private void startStepEstimation(double segmentDistanceM) {
+        stopStepEstimation();
+        stepDistanceEstimator = new StepDistanceEstimator(readStrideMeters());
+        stepDistanceEstimator.resetSegment(segmentDistanceM);
+        if (stepDetector == null) {
+            Log.i(TAG, "step_estimate_unavailable sensor_missing");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACTIVITY_RECOGNITION},
+                    REQUEST_ACTIVITY_RECOGNITION);
+            return;
+        }
+        registerStepDetector();
+    }
+
+    private double readStrideMeters() {
+        return StepDistanceEstimator.clampStride(getSharedPreferences("advanced_settings", MODE_PRIVATE)
+                .getFloat("navigation_stride_m", (float) StepDistanceEstimator.DEFAULT_STRIDE_M));
+    }
+
+    private void registerStepDetector() {
+        if (stepSensorRegistered || stepDetector == null || sensorManager == null || !navigationCommandMode
+                || navigationArrived || !navigationTemplateVisible) return;
+        stepSensorRegistered = sensorManager.registerListener(this, stepDetector, SensorManager.SENSOR_DELAY_NORMAL);
+        Log.i(TAG, "step_estimate_register registered=" + stepSensorRegistered);
+    }
+
+    private void stopStepEstimation() {
+        progressHandler.removeCallbacks(zeroDistanceReminderTick);
+        if (stepSensorRegistered && sensorManager != null) sensorManager.unregisterListener(this, stepDetector);
+        stepSensorRegistered = false;
+    }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_STEP_DETECTOR || !stepSensorRegistered
+                || stepDistanceEstimator == null || navigationArrived) return;
+        applyStepEstimate(stepDistanceEstimator.onStep(SystemClock.elapsedRealtime()));
+    }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+
+    private void applyStepEstimate(StepDistanceEstimator.Update update) {
+        NbB2RouteGuidance.Step step = currentGuidanceStep();
+        if (step == null || navRenderer == null) return;
+        navRenderer.updateEstimatedProgress(step.spoken(update.remainingM),
+                getString(R.string.nav_remaining, update.remainingM), update.progressPercent,
+                getString(R.string.nav_badge_step_estimate));
+        if (update.announceNear) {
+            navHaptics.play(NavScreenModel.Haptic.SHORT_1);
+            speakNavigationMessage("快到了，準備" + step.nextActionText() + "。", false);
+        }
+        if (update.announceZero) {
+            speakNavigationMessage("應該到了，如果已到轉角請按下一步。", true);
+        }
+    }
+
+    private void deliverZeroDistanceReminder() {
+        if (!navigationCommandMode || navigationArrived || stepDistanceEstimator == null) return;
+        StepDistanceEstimator.Update update = stepDistanceEstimator.onTime(SystemClock.elapsedRealtime());
+        if (update.announceZero) speakNavigationMessage("應該到了，如果已到轉角請按下一步。", true);
+    }
+
+    private void speakNavigationMessage(String message, boolean scheduleZeroReminder) {
+        cancelListening();
+        ttsManager.stop();
+        pendingNavigationMessageUtteranceId = "voice_demo_navigation_message_" + (++utteranceSequence);
+        if (!ttsReady || ttsManager.speak(message, TextToSpeech.QUEUE_FLUSH,
+                pendingNavigationMessageUtteranceId) != TextToSpeech.SUCCESS) {
+            pendingNavigationMessageUtteranceId = null;
+            startNavigationCommandListening();
+        }
+        if (scheduleZeroReminder && stepDistanceEstimator != null && stepDistanceEstimator.canRemindAtZero()) {
+            progressHandler.removeCallbacks(zeroDistanceReminderTick);
+            progressHandler.postDelayed(zeroDistanceReminderTick, StepDistanceEstimator.ZERO_REMINDER_INTERVAL_MS);
+        }
+    }
+
     private void onNavigationTemplatePrimary(NavScreenModel model) {
         switch (model.primaryAction) {
             case START_NAVIGATION:
                 instructionIndex = 0;
-                renderInstructionState();
+                announceRouteSummaryThenStart();
                 break;
             case REPEAT:
                 navRenderer.repeat();
@@ -995,15 +1141,14 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
     }
 
     private void startNavigationCommandListening() {
-        if (!navigationCommandMode || !navigationTemplateVisible || currentRoute == null) return;
+        if (!activityVisible || !navigationCommandMode || !navigationTemplateVisible || currentRoute == null) return;
         listeningMode = MODE_NAVIGATION;
         startListening();
     }
 
     private boolean isVisualLocationEnabled() {
-        return LandmarkClassificationPolicy.VISUAL_LANDMARK_ENABLED_IN_NAV
-                && getSharedPreferences("advanced_settings", MODE_PRIVATE)
-                .getBoolean("visual_landmark_location", true);
+        return VisualLocationAvailability.isEnabled(getSharedPreferences("advanced_settings", MODE_PRIVATE)
+                .getBoolean("visual_landmark_location", false));
     }
 
     private void requestStopConfirmation() {
@@ -1038,6 +1183,8 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
         invalidatePendingPrompt();
         pendingQrRescanUtteranceId = null;
         pendingDestinationPlanUtteranceId = null;
+        pendingRouteSummaryUtteranceId = null;
+        pendingNavigationMessageUtteranceId = null;
         ttsManager.stop();
         voiceRecognitionGate.onTtsFinished();
     }
@@ -1080,6 +1227,9 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
                     && navigationTemplateVisible) startNavigationCameraPreview();
             else showNavigationCameraFallback("camera_permission_denied");
+        } else if (requestCode == REQUEST_ACTIVITY_RECOGNITION) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) registerStepDetector();
+            else Log.i(TAG, "step_estimate_permission_denied");
         }
     }
 
@@ -1189,14 +1339,29 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        activityVisible = true;
         if (ttsReady) configureTtsListener();
         if (navigationTemplateVisible && currentRoute != null) startNavigationCameraPreview();
+        if (navigationTemplateVisible && navigationCommandMode && !navigationArrived) {
+            registerStepDetector();
+            startNavigationCommandListening();
+        }
+    }
+
+    @Override protected void onPause() {
+        // Do not count steps taken while this activity is in the background.
+        activityVisible = false;
+        stopStepEstimation();
+        super.onPause();
     }
 
     @Override protected void onStop() {
-        // A delayed onDone callback must never reopen the microphone after this page is hidden.
+        // A delayed onDone callback must never reopen the microphone after this page is hidden;
+        // preserve navigation state so a foreground return can continue the same segment.
         stopNavigationCameraPreview();
-        stopSpeechAndTts();
+        cancelListening();
+        ttsManager.stop();
+        voiceRecognitionGate.onTtsFinished();
         super.onStop();
     }
 
@@ -1266,6 +1431,12 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 } else if (utteranceId.equals(pendingDestinationPlanUtteranceId)) {
                     pendingDestinationPlanUtteranceId = null;
                     runOnUiThread(VoiceNavigationDemoActivity.this::planRouteFromManualStart);
+                } else if (utteranceId.equals(pendingRouteSummaryUtteranceId)) {
+                    pendingRouteSummaryUtteranceId = null;
+                    runOnUiThread(VoiceNavigationDemoActivity.this::renderInstructionState);
+                } else if (utteranceId.equals(pendingNavigationMessageUtteranceId)) {
+                    pendingNavigationMessageUtteranceId = null;
+                    runOnUiThread(VoiceNavigationDemoActivity.this::startNavigationCommandListening);
                 } else if (utteranceId.startsWith("nav_template_") && navigationCommandMode) {
                     runOnUiThread(VoiceNavigationDemoActivity.this::startNavigationCommandListening);
                 }
@@ -1280,6 +1451,16 @@ public class VoiceNavigationDemoActivity extends AppCompatActivity {
                 if (utteranceId.equals(pendingDestinationPlanUtteranceId)) {
                     pendingDestinationPlanUtteranceId = null;
                     runOnUiThread(VoiceNavigationDemoActivity.this::planRouteFromManualStart);
+                    return;
+                }
+                if (utteranceId.equals(pendingRouteSummaryUtteranceId)) {
+                    pendingRouteSummaryUtteranceId = null;
+                    runOnUiThread(VoiceNavigationDemoActivity.this::renderInstructionState);
+                    return;
+                }
+                if (utteranceId.equals(pendingNavigationMessageUtteranceId)) {
+                    pendingNavigationMessageUtteranceId = null;
+                    runOnUiThread(VoiceNavigationDemoActivity.this::startNavigationCommandListening);
                     return;
                 }
                 handlePromptSpeechFailed(utteranceId);

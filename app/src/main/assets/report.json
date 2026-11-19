@@ -1,5 +1,50 @@
 {
-  "per_class_test_accuracy": {},
-  "tflite_top1_match": "6/6",
-  "tflite_max_prob_diff": 7.450580596923828e-07
+  "per_class_test_accuracy": {
+    "P031": {
+      "correct": 58,
+      "total": 86
+    },
+    "P032": {
+      "correct": 16,
+      "total": 77
+    },
+    "P033": {
+      "correct": 66,
+      "total": 79
+    },
+    "P034": {
+      "correct": 42,
+      "total": 68
+    },
+    "P035": {
+      "correct": 49,
+      "total": 82
+    },
+    "P036": {
+      "correct": 45,
+      "total": 64
+    },
+    "P037": {
+      "correct": 58,
+      "total": 70
+    },
+    "P038": {
+      "correct": 35,
+      "total": 61
+    },
+    "P039": {
+      "correct": 39,
+      "total": 70
+    },
+    "P040": {
+      "correct": 44,
+      "total": 78
+    },
+    "other": {
+      "correct": 66,
+      "total": 114
+    }
+  },
+  "tflite_top1_match": "43/43",
+  "tflite_max_prob_diff": 4.827976226806641e-06
 }

@@ -79,6 +79,18 @@ public final class NavScreenRenderer {
         }
     }
 
+    /** Updates step-estimated progress without replaying TTS or haptics. */
+    public void updateEstimatedProgress(String instructionText, String remainingText, int percent, String badgeText) {
+        if (current == null) return;
+        instructionSub.setText(instructionText);
+        instructionSub.setVisibility(View.VISIBLE);
+        progressZone.setVisibility(View.VISIBLE);
+        remaining.setText(remainingText);
+        remaining.setVisibility(View.VISIBLE);
+        progress.setProgressCompat(percent, false);
+        if (badgeText != null) badge.setText(badgeText);
+    }
+
     public void render(NavScreenModel model) {
         current = model;
         title.setText(model.title);

@@ -129,6 +129,8 @@
     <string name="nav_distance_about">約 %1$.1f 公尺</string>
     <string name="nav_segment">第 %1$d／%2$d 段</string>
     <string name="nav_remaining">剩餘約 %1$.1f 公尺</string>
+    <string name="nav_manual_advance_hint">到了請按下一步（或音量下鍵）</string>
+    <string name="nav_badge_step_estimate">步數估算</string>
     <string name="nav_tts_located">已確認位置：%1$s。前往%2$s，約%3$.1f公尺。請先面向%4$s，再按開始導航。</string>
     <string name="nav_tts_lost">位置不穩定，請先停下。我會用前方的地標重新定位。</string>
     <string name="nav_tts_arrived">已抵達%1$s，就在你的正前方。按下一步回到首頁。</string>
@@ -157,6 +159,8 @@
     <string name="test_hub_visual_landmark">視覺地標辨識</string>
     <string name="test_hub_navigation_debug">導航路段檢視</string>
     <string name="test_hub_back">返回首頁</string>
+    <string name="stride_saved">已儲存步幅 %.2f 公尺</string>
+    <string name="stride_invalid">請輸入 0.40 至 0.90 之間的步幅</string>
     <string name="visual_landmark_title">視覺地標辨識</string>
     <string name="visual_landmark_camera_description">Pixel 後鏡頭預覽，用於 NB B2 視覺地標辨識</string>
     <string name="visual_landmark_loading">正在載入離線 ORB 參考照片…</string>

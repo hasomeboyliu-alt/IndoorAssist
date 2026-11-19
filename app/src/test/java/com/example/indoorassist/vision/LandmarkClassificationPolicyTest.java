@@ -15,8 +15,14 @@ import static org.junit.Assert.assertTrue;
 public class LandmarkClassificationPolicyTest {
     @Test public void labelsKeepProvidedOrder() throws Exception {
         List<String> labels = Files.readAllLines(new File("src/main/assets/landmark_labels.txt").toPath(), StandardCharsets.UTF_8);
-        assertEquals(Arrays.asList("P031", "P032", "P033", "P034", "P035", "P036", "P037", "P038", "P039", "P040"), labels);
-        assertTrue(LandmarkClassificationPolicy.labelsPreserveOrder(labels, "P031", "P040"));
+        assertEquals(Arrays.asList("P031", "P032", "P033", "P034", "P035", "P036", "P037", "P038", "P039", "P040", "other"), labels);
+        assertTrue(LandmarkClassificationPolicy.labelsPreserveOrder(labels, "P031", "other"));
+        LandmarkClassifier.validateOutputClassCount(11, labels.size());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void outputClassCountMustFollowTheProvidedLabelFile() {
+        LandmarkClassifier.validateOutputClassCount(10, 11);
     }
 
     @Test public void policyRequiresConfidenceMarginAndIndexCoordinate() {
